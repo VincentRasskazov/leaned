@@ -30,45 +30,96 @@ export interface UnitElement {
   criteria: PerformanceCriterion[];
 }
 
-export type SiemSeverity = 'Critical' | 'High' | 'Medium' | 'Info';
-export type SiemProtocol = 'HTTP/HTTPS' | 'SSH' | 'TCP';
+export type LogSourceSystem =
+  | 'nginx-waf'
+  | 'sshd-bastion'
+  | 'api-gw'
+  | 'edge-fw'
+  | 'dns-internal';
+
 export type FlagStatus = 'unreviewed' | 'threat' | 'benign';
 
-export interface SiemLogRow {
+export interface RawSiemEvent {
   id: string;
-  timestamp: string;
-  sourceSystem: string;
-  protocol: SiemProtocol;
-  severity: SiemSeverity;
-  sourceIp: string;
-  destIp: string;
+  utcTime: string;
+  source: LogSourceSystem;
+  srcIp: string;
+  dstIp: string;
   port: number;
-  action: string;
-  summary: string;
+  outcome: string;
+  bytes: string;
+  excerpt: string;
   rawPayload: string;
   groundTruth: 'threat' | 'false_positive' | 'benign';
-  threatKey?: 'sqli' | 'ssh_bruteforce' | 'leaked_token';
+  threatGroup?: 'sqli' | 'ssh_bruteforce' | 'leaked_token';
   threatLabel?: string;
-  expectedRemediationKeywords?: string[];
+  relatedChangeTicket?: string;
   explanation: string;
 }
 
-export interface LearningSection {
+export interface ChangeTicket {
   id: string;
-  title: string;
-  durationMinutes: number;
-  pcMapping: string;
-  summary: string;
-  bullets: string[];
-  keyTakeaway: string;
+  windowUtc: string;
+  owner: string;
+  sourceHost: string;
+  scope: string;
+  status: 'Approved' | 'Scheduled';
+  notes: string;
 }
 
-export interface KnowledgeCheckQuestion {
+export interface AssetRecord {
+  ip: string;
+  hostname: string;
+  role: string;
+  zone: string;
+  owner: string;
+}
+
+export interface LessonCheck {
   id: string;
   prompt: string;
   options: string[];
   correctIndex: number;
   explanation: string;
+}
+
+export interface CurriculumLesson {
+  id: string;
+  code: string;
+  title: string;
+  estimatedHours: number;
+  pcMapping: string;
+  lead: string;
+  blocks: Array<
+    | { type: 'prose'; heading?: string; paragraphs: string[] }
+    | { type: 'code'; label: string; language: string; content: string }
+    | {
+        type: 'table';
+        heading?: string;
+        headers: string[];
+        rows: string[][];
+      }
+    | { type: 'callout'; title: string; body: string }
+    | { type: 'mini-query' }
+  >;
+  check: LessonCheck;
+}
+
+export interface WrittenQuestion {
+  id: 'at1_q1' | 'at1_q2' | 'at1_q3' | 'at1_q4';
+  label: string;
+  pcRef: string;
+  prompt: string;
+  guidance: string;
+  expectedConcepts: RegExp[];
+  conceptSummary: string;
+}
+
+export interface StructuredTriageReport {
+  executiveSummary: string;
+  threatFindings: string;
+  containmentRemediation: string;
+  stakeholderDistribution: string;
 }
 
 export interface LabTelemetry {
@@ -77,6 +128,7 @@ export interface LabTelemetry {
   filtersUsed: string[];
   inspectedLogIds: string[];
   searchQueries: string[];
+  checkedChangeRegister: boolean;
   pasteEvents: number;
   largestPasteChars: number;
   typedChars: number;
@@ -94,6 +146,12 @@ export interface WalkthroughAttachment {
   attachedAt: string;
   isSimulated: boolean;
   transcript: WalkthroughTranscriptLine[];
+}
+
+export interface VerificationEvidence {
+  mode: 'walkthrough' | 'live_call';
+  walkthrough?: WalkthroughAttachment;
+  bookedCallSlot?: string;
 }
 
 export type AssessorCriterionKey = 'element1' | 'element2' | 'element3';
@@ -119,10 +177,13 @@ export interface AssessorReviewAnalysis {
   integrityStatus: 'Verified' | 'Review Advised' | 'Flagged';
   integritySignals: IntegritySignal[];
   criteriaEvaluation: CriterionEvaluation[];
-  truePositivesFound: number;
-  truePositivesTotal: number;
+  at1PassedCount: number;
+  at1TotalCount: number;
+  trueThreatGroupsFound: number;
+  trueThreatGroupsTotal: number;
   falsePositivesMisflagged: string[];
   missedThreats: string[];
+  caughtChg4192FalsePositive: boolean;
   draftFeedback: string;
 }
 
@@ -137,10 +198,12 @@ export interface SubmissionRecord {
   attemptNumber: number;
   isNewLiveSubmission?: boolean;
   learningComplete: boolean;
+  lessonsCompletedCount: number;
   learningMinutes: number;
+  at1Answers: Record<WrittenQuestion['id'], string>;
   flaggedLogs: Record<string, FlagStatus>;
-  triageReport: string;
-  walkthrough: WalkthroughAttachment;
+  triageReport: StructuredTriageReport;
+  verification: VerificationEvidence;
   authenticityDeclared: boolean;
   telemetry: LabTelemetry;
   status: 'pending_review' | 'satisfactory' | 'not_yet_satisfactory';
@@ -199,14 +262,27 @@ export interface AuditTrailEntry {
   detail: string;
 }
 
+export type StudentSectionId =
+  | 'lesson-1-1'
+  | 'lesson-1-2'
+  | 'lesson-1-3'
+  | 'lesson-1-4'
+  | 'lesson-1-5'
+  | 'assessment';
+
+export type AssessmentTaskTab = 'at1' | 'at2' | 'at3';
+
 export interface StudentWorkspaceState {
-  activeStep: 1 | 2;
-  completedSectionIds: string[];
-  quizAnswers: Record<string, number>;
-  learningCompleted: boolean;
+  activeSection: StudentSectionId;
+  activeAssessmentTab: AssessmentTaskTab;
+  lessonCheckAnswers: Record<string, number>;
+  assessmentUnlocked: boolean;
+  at1Answers: Record<WrittenQuestion['id'], string>;
   flaggedLogs: Record<string, FlagStatus>;
-  triageReport: string;
+  triageReport: StructuredTriageReport;
+  verificationMode: 'walkthrough' | 'live_call';
   walkthrough: WalkthroughAttachment | null;
+  bookedCallSlot: string;
   authenticityDeclared: boolean;
   telemetry: LabTelemetry;
   lastSubmittedId: string | null;
@@ -215,7 +291,6 @@ export interface StudentWorkspaceState {
 export interface AppState {
   activeView: ViewId;
   sessionUser: SessionUser | null;
-  stagingBannerDismissed: boolean;
   studentWorkspace: StudentWorkspaceState;
   submissions: SubmissionRecord[];
   selectedSubmissionId: string;

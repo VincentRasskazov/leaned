@@ -15,7 +15,11 @@ const AppShell: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [state.activeView, state.studentWorkspace.activeStep]);
+  }, [
+    state.activeView,
+    state.studentWorkspace.activeSection,
+    state.studentWorkspace.activeAssessmentTab,
+  ]);
 
   const handleReset = () => {
     resetDemoData();
@@ -24,19 +28,19 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-white text-slate-900">
+    <div className="min-h-screen overflow-x-clip bg-[#0F1218] text-[#E6EAF0]">
       <AppHeader onOpenLogin={() => setLoginOpen(true)} />
 
       {resetToast && (
         <div
           data-testid="reset-toast"
-          className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-center text-xs text-slate-700"
+          className="border-b border-[#252D3D] bg-[#161B24] px-4 py-2 text-center text-xs text-[#C5CEDE]"
         >
           Demo data reset to default state.
         </div>
       )}
 
-      <main className="pb-16">
+      <main className="pb-24">
         {state.activeView === 'storefront' && <StorefrontView />}
         {state.activeView === 'student' && <StudentView />}
         {state.activeView === 'trainer' && <TrainerView />}

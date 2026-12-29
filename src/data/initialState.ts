@@ -1,11 +1,15 @@
-import { SIMULATED_WALKTHROUGH_TRANSCRIPT } from './siemLogs';
+import {
+  SAMPLE_AT1_ANSWERS,
+  SAMPLE_AT3_REPORT,
+  SIMULATED_WALKTHROUGH_TRANSCRIPT,
+} from './siemLogs';
 import type { AppState, SessionUser } from '../types';
 
 export const DEMO_USERS: Record<'student' | 'trainer' | 'rto-admin', SessionUser> = {
   student: {
     role: 'student',
     name: 'Lachlan Reid',
-    title: 'Student — ICT50220 Cohort',
+    title: 'Student, ICT50220',
     email: 'lachlan.reid@leaned-demo.au',
   },
   trainer: {
@@ -28,15 +32,27 @@ export function createInitialState(): AppState {
   return {
     activeView: 'storefront',
     sessionUser: null,
-    stagingBannerDismissed: false,
     studentWorkspace: {
-      activeStep: 1,
-      completedSectionIds: [],
-      quizAnswers: {},
-      learningCompleted: false,
+      activeSection: 'lesson-1-1',
+      activeAssessmentTab: 'at1',
+      lessonCheckAnswers: {},
+      assessmentUnlocked: false,
+      at1Answers: {
+        at1_q1: '',
+        at1_q2: '',
+        at1_q3: '',
+        at1_q4: '',
+      },
       flaggedLogs: {},
-      triageReport: '',
+      triageReport: {
+        executiveSummary: '',
+        threatFindings: '',
+        containmentRemediation: '',
+        stakeholderDistribution: '',
+      },
+      verificationMode: 'walkthrough',
       walkthrough: null,
+      bookedCallSlot: '',
       authenticityDeclared: false,
       telemetry: {
         learningSeconds: 0,
@@ -44,6 +60,7 @@ export function createInitialState(): AppState {
         filtersUsed: [],
         inspectedLogIds: [],
         searchQueries: [],
+        checkedChangeRegister: false,
         pasteEvents: 0,
         largestPasteChars: 0,
         typedChars: 0,
@@ -61,45 +78,39 @@ export function createInitialState(): AppState {
         submittedAt: '2026-12-28 14:22 AEST',
         attemptNumber: 1,
         learningComplete: true,
-        learningMinutes: 46,
+        lessonsCompletedCount: 5,
+        learningMinutes: 195,
+        at1Answers: SAMPLE_AT1_ANSWERS,
         flaggedLogs: {
-          'LOG-003': 'threat',
-          'LOG-008': 'threat',
-          'LOG-011': 'threat',
-          'LOG-006': 'benign',
-          'LOG-001': 'benign',
+          'EVT-006': 'threat',
+          'EVT-014': 'threat',
+          'EVT-021': 'threat',
+          'EVT-010': 'benign',
+          'EVT-024': 'benign',
+          'EVT-001': 'benign',
         },
-        triageReport: `Scope & Collection (Element 1):
-Collected and correlated 18 UTC-synchronised log entries from edge-fw-syd-01, core-rtr-syd-02, waf-app-syd-01, bastion-ssh-01, and api-gw-syd-01 in line with organisational logging procedures and Australian Privacy Principles.
-
-Analysis & False Positive Verification (Element 2):
-- LOG-003 (192.168.1.104 -> 10.0.0.45): Confirmed UNION SELECT SQL injection against /api/v1/login producing HTTP 500.
-- LOG-008 (203.0.113.88 -> 10.0.0.12): Confirmed SSH brute-force burst (48 failed root/admin password attempts in 10s).
-- LOG-011 (198.51.100.5 -> 10.0.0.22): Confirmed external misuse of Bearer svc_client_secret_prod_v2 exporting 18.4 MB from /api/v1/clients/export with HTTP 200.
-- False positives ruled out: 10.0.0.250 (LOG-006/014) is an authorised Nessus scan under CHG-2026-1192; 192.168.1.15 (LOG-001/009/018) is internal ELB /healthz traffic.
-
-Risk Assessment, Remediation & Handover (Element 3):
-- SQLi (High likelihood / Critical impact): Enforce parameterised SQL queries, move WAF rule OWASP-CRS-942100 to block mode, block 192.168.1.104.
-- SSH Brute Force (High likelihood / High impact): Block 203.0.113.88, disable root and password SSH auth in favour of ED25519 key-only access, enable fail2ban.
-- Leaked Bearer Token (Confirmed / Critical impact): Revoke and rotate svc_client_secret_prod_v2 immediately, block 198.51.100.5, audit exported client records for Notifiable Data Breaches review, and allowlist internal egress CIDRs.
-Distributed triage report and lessons learnt to SOC Lead and Infrastructure Engineering.`,
-        walkthrough: {
-          fileName: 'hannah_cho_ictcys407_walkthrough.mp4',
-          durationLabel: '0:56',
-          attachedAt: '2026-12-28 14:20 AEST',
-          isSimulated: true,
-          transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
+        triageReport: SAMPLE_AT3_REPORT,
+        verification: {
+          mode: 'walkthrough',
+          walkthrough: {
+            fileName: 'hannah_cho_ictcys407_walkthrough.mp4',
+            durationLabel: '1:04',
+            attachedAt: '2026-12-28 14:20 AEST',
+            isSimulated: true,
+            transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
+          },
         },
         authenticityDeclared: true,
         telemetry: {
-          learningSeconds: 2760,
-          labSeconds: 1840,
-          filtersUsed: ['severity:Critical', 'severity:High', 'protocol:SSH'],
-          inspectedLogIds: ['LOG-001', 'LOG-003', 'LOG-006', 'LOG-008', 'LOG-011'],
-          searchQueries: ['UNION', 'Bearer'],
+          learningSeconds: 11700,
+          labSeconds: 2640,
+          filtersUsed: ['source:nginx-waf', 'source:sshd-bastion', 'source:api-gw'],
+          inspectedLogIds: ['EVT-006', 'EVT-010', 'EVT-014', 'EVT-021', 'EVT-022'],
+          searchQueries: ['UNION', 'Bearer', '10.0.0.250'],
+          checkedChangeRegister: true,
           pasteEvents: 0,
           largestPasteChars: 0,
-          typedChars: 1245,
+          typedChars: 2480,
         },
         status: 'pending_review',
         humanJudgments: {
@@ -119,48 +130,66 @@ Distributed triage report and lessons learnt to SOC Lead and Infrastructure Engi
         submittedAt: '2026-12-28 11:05 AEST',
         attemptNumber: 1,
         learningComplete: true,
-        learningMinutes: 31,
-        flaggedLogs: {
-          'LOG-003': 'threat',
-          'LOG-006': 'threat',
-          'LOG-008': 'threat',
+        lessonsCompletedCount: 5,
+        learningMinutes: 110,
+        at1Answers: {
+          at1_q1:
+            'Passwords should be masked so nobody reads them in logs. Keep IP and status code.',
+          at1_q2: 'Clock drift makes timestamps confusing so turn on NTP.',
+          at1_q3: 'Port scans look suspicious so isolate the IP immediately.',
+          at1_q4: 'Email the IT team if data leaks.',
         },
-        triageReport: `Checked the firewall and WAF logs from this morning.
-Found a SQL injection attack from 192.168.1.104 on /api/v1/login (LOG-003) and an SSH brute force from 203.0.113.88 (LOG-008). Also flagged 10.0.0.250 (LOG-006) because it scanned multiple ports across the 10.0.0.0/24 subnet.
-Recommendation: block the attacking IPs on the firewall and enforce parameterised queries on login.`,
-        walkthrough: {
-          fileName: 'callum_obrien_walkthrough.mp4',
-          durationLabel: '0:42',
-          attachedAt: '2026-12-28 11:02 AEST',
-          isSimulated: true,
-          transcript: [
-            {
-              timestamp: '00:05',
-              seconds: 5,
-              text: 'Filtered for Critical and Medium alerts on the SIEM console.',
-            },
-            {
-              timestamp: '00:18',
-              seconds: 18,
-              text: 'Flagged LOG-003 for SQL injection from 192.168.1.104 and LOG-008 for 48 failed SSH logins from 203.0.113.88.',
-            },
-            {
-              timestamp: '00:32',
-              seconds: 32,
-              text: 'Also flagged LOG-006 from 10.0.0.250 as a port scan threat across internal hosts.',
-            },
-          ],
+        flaggedLogs: {
+          'EVT-006': 'threat',
+          'EVT-010': 'threat',
+          'EVT-014': 'threat',
+        },
+        triageReport: {
+          executiveSummary:
+            'Reviewed the Harbourline logs from 28 December and identified three suspicious events across the web tier and firewall.',
+          threatFindings:
+            'Flagged EVT-006 (SQL injection from 192.168.1.104), EVT-014 (SSH brute force from 203.0.113.88), and EVT-010 (internal port scan from 10.0.0.250 across 46 hosts).',
+          containmentRemediation:
+            'Block 192.168.1.104, 203.0.113.88, and 10.0.0.250 on the perimeter firewall and patch the login page.',
+          stakeholderDistribution: 'Sent to IT Manager.',
+        },
+        verification: {
+          mode: 'walkthrough',
+          walkthrough: {
+            fileName: 'callum_obrien_walkthrough.mp4',
+            durationLabel: '0:46',
+            attachedAt: '2026-12-28 11:02 AEST',
+            isSimulated: true,
+            transcript: [
+              {
+                timestamp: '00:05',
+                seconds: 5,
+                text: 'Filtered for errors on nginx-waf and sshd-bastion.',
+              },
+              {
+                timestamp: '00:19',
+                seconds: 19,
+                text: 'Flagged EVT-006 from 192.168.1.104 and EVT-014 from 203.0.113.88.',
+              },
+              {
+                timestamp: '00:34',
+                seconds: 34,
+                text: 'Also flagged EVT-010 from 10.0.0.250 because it scanned ports 22, 80, 443, and 5432.',
+              },
+            ],
+          },
         },
         authenticityDeclared: true,
         telemetry: {
-          learningSeconds: 1860,
-          labSeconds: 710,
-          filtersUsed: ['severity:Critical'],
-          inspectedLogIds: ['LOG-003', 'LOG-008'],
+          learningSeconds: 6600,
+          labSeconds: 820,
+          filtersUsed: ['source:nginx-waf'],
+          inspectedLogIds: ['EVT-006', 'EVT-014'],
           searchQueries: [],
+          checkedChangeRegister: false,
           pasteEvents: 0,
           largestPasteChars: 0,
-          typedChars: 368,
+          typedChars: 615,
         },
         status: 'pending_review',
         humanJudgments: {
@@ -182,7 +211,7 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         courseCode: 'ICT50220',
         courseTitle: 'Diploma of Information Technology (Cyber Security)',
         enrolmentType: 'B2C',
-        paymentScheduleLabel: '$995 upfront + $1,095 at Unit 10 (Clause 18)',
+        paymentScheduleLabel: '$995 to start · $1,095 at Unit 10',
         enrolledAt: '2026-11-12',
         learningHoursLogged: 18.5,
         assessmentStatus: 'In Progress',
@@ -198,9 +227,9 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         courseCode: 'ICT50220',
         courseTitle: 'Diploma of Information Technology (Cyber Security)',
         enrolmentType: 'B2C',
-        paymentScheduleLabel: '$995 upfront + $1,095 at Unit 10 (Clause 18)',
+        paymentScheduleLabel: '$995 to start · $1,095 at Unit 10',
         enrolledAt: '2026-10-04',
-        learningHoursLogged: 41.0,
+        learningHoursLogged: 44.5,
         assessmentStatus: 'Pending Review',
         certStatus: 'Not Ready',
         certDueDays: 28,
@@ -216,9 +245,9 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         courseTitle: 'Diploma of Information Technology (Cyber Security)',
         enrolmentType: 'B2B',
         organisationName: 'Harbourside Logistics Pty Ltd',
-        paymentScheduleLabel: 'Employer Tax Invoice (Clause 18 exempt)',
+        paymentScheduleLabel: 'Employer tax invoice',
         enrolledAt: '2026-10-19',
-        learningHoursLogged: 24.5,
+        learningHoursLogged: 26.0,
         assessmentStatus: 'Pending Review',
         certStatus: 'Not Ready',
         certDueDays: 29,
@@ -234,7 +263,7 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         courseTitle: 'Diploma of Information Technology (Cyber Security)',
         enrolmentType: 'B2B',
         organisationName: 'Pacific Freight Systems',
-        paymentScheduleLabel: 'Employer Tax Invoice (Clause 18 exempt)',
+        paymentScheduleLabel: 'Employer tax invoice',
         enrolledAt: '2026-03-10',
         learningHoursLogged: 142.0,
         assessmentStatus: 'Signed Off — Satisfactory',
@@ -253,7 +282,7 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         courseCode: 'ICT50220',
         courseTitle: 'Diploma of Information Technology (Cyber Security)',
         enrolmentType: 'B2C',
-        paymentScheduleLabel: '$995 upfront + $1,095 at Unit 10 (Clause 18)',
+        paymentScheduleLabel: '$995 to start · $1,095 at Unit 10',
         enrolledAt: '2026-04-02',
         learningHoursLogged: 136.5,
         assessmentStatus: 'Signed Off — Satisfactory',
@@ -272,7 +301,7 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         courseCode: 'ICTSS00160',
         courseTitle: 'Cyber Security for Advanced Roles (Skill Set)',
         enrolmentType: 'B2C',
-        paymentScheduleLabel: '$995 upfront (Under $1,500 cap)',
+        paymentScheduleLabel: '$995 upfront',
         enrolledAt: '2026-08-18',
         learningHoursLogged: 58.0,
         assessmentStatus: 'Signed Off — Satisfactory',
@@ -293,7 +322,7 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         actor: 'David Kowalski (TAE40122)',
         role: 'Trainer / Assessor',
         action: 'Human Assessor Final Sign-Off',
-        detail: 'Signed off ICTCYS407 as Satisfactory for Sarah Lin (Agreed with draft assist).',
+        detail: 'Signed off ICTCYS407 as Satisfactory for Sarah Lin.',
       },
       {
         id: 'AUD-100',
@@ -301,7 +330,7 @@ Recommendation: block the attacking IPs on the firewall and enforce parameterise
         actor: 'Priya Nair',
         role: 'Partner RTO Compliance',
         action: 'AQF Statement of Attainment Issued',
-        detail: 'Issued SOA-2026-0418 for Liam Henderson (ICTSS00160) within 30-day statutory SLA.',
+        detail: 'Issued SOA-2026-0418 for Liam Henderson (ICTSS00160).',
       },
     ],
     lastStarsSyncAt: '2026-12-28 08:00 AEST',

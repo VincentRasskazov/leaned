@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronUp, RotateCcw } from 'lucide-react';
+import { ChevronUp, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import type { ViewId } from '../types';
 
@@ -17,20 +17,27 @@ const VIEWS: { id: ViewId; label: string }[] = [
 export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
   onResetConfirm,
 }) => {
-  const { state, setActiveView } = useAppState();
-  const [collapsed, setCollapsed] = useState(false);
+  const {
+    state,
+    setActiveView,
+    unlockAssessmentDemo,
+    prefillAssessmentDemo,
+  } = useAppState();
+  // Default collapsed so it never obscures page forms or buttons
+  const [expanded, setExpanded] = useState(false);
 
-  if (collapsed) {
+  if (!expanded) {
     return (
       <div className="fixed right-4 bottom-4 z-40">
         <button
           type="button"
           data-testid="switcher-expand-btn"
-          onClick={() => setCollapsed(false)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+          onClick={() => setExpanded(true)}
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#2F3A4F] bg-[#161B24]/95 px-3 py-1.5 text-xs font-medium text-[#C5CEDE] backdrop-blur-sm transition-colors hover:border-[#465573] hover:text-white"
         >
-          <ChevronUp className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.5} />
-          Views
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#6EA8DE]" strokeWidth={1.5} />
+          <span>Demo views</span>
+          <ChevronUp className="h-3 w-3 text-[#6E7B91]" strokeWidth={1.5} />
         </button>
       </div>
     );
@@ -39,12 +46,9 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
   return (
     <div
       data-testid="floating-view-switcher"
-      className="fixed right-3 bottom-3 z-40 flex max-w-[calc(100vw-24px)] items-center gap-1 overflow-x-auto rounded-md border border-slate-300 bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur-sm sm:right-4 sm:bottom-4"
+      className="fixed right-3 bottom-3 z-40 max-w-[calc(100vw-24px)] rounded-md border border-[#2F3A4F] bg-[#141922]/98 p-2 shadow-xl backdrop-blur-sm sm:right-4 sm:bottom-4"
     >
-      <span className="hidden pr-1.5 text-[11px] font-medium text-slate-400 sm:inline">
-        View
-      </span>
-      <div className="flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center gap-1">
         {VIEWS.map((item) => {
           const isActive = state.activeView === item.id;
           return (
@@ -53,40 +57,60 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
               type="button"
               data-testid={`nav-tab-${item.id}`}
               onClick={() => setActiveView(item.id)}
-              className={`whitespace-nowrap rounded px-2 py-1 text-xs font-medium transition-colors ${
+              className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-[#2D6AA3] text-white'
+                  : 'text-[#9BA6B8] hover:bg-[#1E2534] hover:text-[#E6EAF0]'
               }`}
             >
               {item.label}
             </button>
           );
         })}
+
+        <span className="mx-1 h-4 w-px bg-[#252D3D]" aria-hidden="true" />
+
+        <button
+          type="button"
+          data-testid="demo-jump-assessment-btn"
+          onClick={unlockAssessmentDemo}
+          className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#9BA6B8] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+        >
+          Jump to Assessment
+        </button>
+
+        <button
+          type="button"
+          data-testid="demo-prefill-lab-btn"
+          onClick={prefillAssessmentDemo}
+          className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#9BA6B8] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+        >
+          Pre-fill Lab
+        </button>
+
+        <span className="mx-1 h-4 w-px bg-[#252D3D]" aria-hidden="true" />
+
+        <button
+          type="button"
+          data-testid="reset-demo-btn"
+          onClick={onResetConfirm}
+          title="Reset demo data"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs text-[#9BA6B8] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+        >
+          <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
+          Reset
+        </button>
+
+        <button
+          type="button"
+          data-testid="switcher-hide-btn"
+          onClick={() => setExpanded(false)}
+          aria-label="Hide demo controls"
+          className="rounded p-1 text-[#6E7B91] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+        >
+          <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+        </button>
       </div>
-
-      <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden="true" />
-
-      <button
-        type="button"
-        data-testid="reset-demo-btn"
-        onClick={onResetConfirm}
-        title="Reset demo data"
-        aria-label="Reset demo data"
-        className="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-      >
-        <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
-        <span>Reset</span>
-      </button>
-
-      <button
-        type="button"
-        data-testid="switcher-hide-btn"
-        onClick={() => setCollapsed(true)}
-        className="whitespace-nowrap rounded px-1.5 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-      >
-        Hide
-      </button>
     </div>
   );
 };
