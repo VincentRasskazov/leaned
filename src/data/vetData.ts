@@ -18,7 +18,7 @@ export const QUALIFICATION_INFO = {
 };
 
 export const SKILL_SET_INFO = {
-  code: 'ICTSS00160',
+  code: 'ICTSS00149',
   title: 'Cyber Security for Advanced Roles',
   unitCount: 4,
   priceAud: 995,

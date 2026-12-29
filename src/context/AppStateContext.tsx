@@ -97,7 +97,7 @@ interface EnrolStudentInput {
   name: string;
   email: string;
   usi: string;
-  courseCode: 'ICT50220' | 'ICTSS00160';
+  courseCode: 'ICT50220' | 'ICTSS00149';
   enrolmentType: 'B2C' | 'B2B';
   organisationName?: string;
   seats?: number;

@@ -24,7 +24,7 @@ export const StorefrontView: React.FC = () => {
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutCourse, setCheckoutCourse] = useState<
-    'ICT50220' | 'ICTSS00160'
+    'ICT50220' | 'ICTSS00149'
   >('ICT50220');
   const [enrolName, setEnrolName] = useState('');
   const [enrolEmail, setEnrolEmail] = useState('');
@@ -51,7 +51,7 @@ export const StorefrontView: React.FC = () => {
     (u) => u.category === 'Cyber Security Specialisation',
   );
 
-  const openCheckout = (course: 'ICT50220' | 'ICTSS00160') => {
+  const openCheckout = (course: 'ICT50220' | 'ICTSS00149') => {
     setCheckoutCourse(course);
     setEnrolledResult(null);
     setCheckoutError('');
@@ -77,7 +77,7 @@ export const StorefrontView: React.FC = () => {
     }
 
     const paymentLabel =
-      checkoutCourse === 'ICTSS00160'
+      checkoutCourse === 'ICTSS00149'
         ? pricingMode === 'B2B'
           ? 'Employer tax invoice ($995)'
           : '$995 upfront'
@@ -456,7 +456,7 @@ export const StorefrontView: React.FC = () => {
             </div>
           )}
 
-          {/* Secondary Offer Row: ICTSS00160 */}
+          {/* Secondary Offer Row: ICTSS00149 */}
           <div className="mt-12 flex flex-col justify-between gap-4 rounded-lg border border-[#263348] bg-[#1A2332] p-5 sm:flex-row sm:items-center">
             <div>
               <div className="flex flex-wrap items-baseline gap-2.5">
@@ -482,7 +482,7 @@ export const StorefrontView: React.FC = () => {
               <button
                 type="button"
                 data-testid="enrol-skillset-btn"
-                onClick={() => openCheckout('ICTSS00160')}
+                onClick={() => openCheckout('ICTSS00149')}
                 className="rounded-md border border-[#3A4D6B] bg-[#141D2B] px-4 py-2 text-xs font-semibold text-[#E2E8F0] transition-colors hover:border-[#9FEF00] hover:text-white"
               >
                 Enrol in Skill Set
@@ -672,14 +672,14 @@ export const StorefrontView: React.FC = () => {
                     value={checkoutCourse}
                     onChange={(e) =>
                       setCheckoutCourse(
-                        e.target.value as 'ICT50220' | 'ICTSS00160',
+                        e.target.value as 'ICT50220' | 'ICTSS00149',
                       )
                     }
                     className="w-full rounded-md border border-[#263348] bg-[#111927] px-3 py-2 text-sm text-white focus:border-[#9FEF00] focus:outline-none"
                   >
                     <option value="ICT50220">ICT50220 Diploma ($2,090)</option>
-                    <option value="ICTSS00160">
-                      ICTSS00160 Skill Set ($995)
+                    <option value="ICTSS00149">
+                      ICTSS00149 Skill Set ($995)
                     </option>
                   </select>
                 </div>
@@ -706,7 +706,7 @@ export const StorefrontView: React.FC = () => {
                 <p className="border-t border-[#263348] pt-3 text-xs text-[#A4B1CD]">
                   Schedule:{' '}
                   <span className="font-mono text-white">
-                    {checkoutCourse === 'ICTSS00160'
+                    {checkoutCourse === 'ICTSS00149'
                       ? '$995 upfront'
                       : pricingMode === 'B2C'
                         ? '$995 upfront · $1,095 at Unit 10'
