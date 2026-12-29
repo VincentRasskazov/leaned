@@ -1,17 +1,5 @@
 import React, { useState } from 'react';
-import {
-  AlertTriangle,
-  Award,
-  CheckCircle2,
-  Clock,
-  Download,
-  FileCheck,
-  RefreshCw,
-  Server,
-  ShieldCheck,
-  Users,
-  X,
-} from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import { CLAUSE_17_DISCLOSURE, PARTNER_RTO_LABEL } from '../data/vetData';
 import type { StudentRosterRecord } from '../types';
@@ -62,44 +50,77 @@ export const RtoAdminView: React.FC = () => {
       recordStarsSync();
       setIsSyncing(false);
       setSyncDone(true);
-    }, 650);
+    }, 550);
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      {/* Header & Top-Right Actions */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-semibold text-amber-400">
-              {PARTNER_RTO_LABEL}
-            </span>
-            <span className="text-slate-600">•</span>
-            <span className="text-xs text-slate-400">
-              Compliance Manager: Priya Nair
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {/* Flat Horizontal Metric Strip */}
+      <div className="grid grid-cols-2 divide-y divide-slate-200 border-b border-slate-200 pb-6 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="pb-4 sm:pr-6 sm:pb-0" data-testid="kpi-active-students">
+          <div className="text-xs text-slate-500">Enrolled</div>
+          <div className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+            {totalStudents}
+          </div>
+        </div>
+
+        <div className="pb-4 sm:px-6 sm:pb-0" data-testid="kpi-usi-verified">
+          <div className="text-xs text-slate-500">USI verified</div>
+          <div className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+            {usiVerifiedPct}%
+            <span className="ml-1.5 text-sm font-normal text-slate-500">
+              ({usiVerifiedCount}/{totalStudents})
             </span>
           </div>
-          <h1 className="mt-1 text-xl font-semibold text-slate-100">
-            Partner RTO Compliance & Audit Hub
+        </div>
+
+        <div className="pt-4 sm:px-6 sm:pt-0" data-testid="kpi-ready-certs">
+          <div className="text-xs text-slate-500">Ready for cert</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold tracking-tight text-slate-900">
+              {readyForCertStudents.length}
+            </span>
+            {urgentCertCount > 0 && (
+              <span className="text-xs font-medium text-[#B45309]">
+                {urgentCertCount} due &lt;7d
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="pt-4 sm:pl-6 sm:pt-0" data-testid="kpi-audit-trail">
+          <div className="text-xs text-slate-500">Human signed-off</div>
+          <div className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+            100%
+          </div>
+        </div>
+      </div>
+
+      {/* Table Header & Actions */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 pb-4">
+        <div>
+          <h1 className="text-base font-semibold text-slate-900">
+            Student compliance register
           </h1>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Real-time Third-Party Arrangement oversight (Standards for RTOs 2025
-            — Clauses 7, 9, 17, 18 & Outcome Standard 1.5)
+          <p className="mt-0.5 text-xs text-slate-500">
+            {PARTNER_RTO_LABEL} · Last sync {state.lastStarsSyncAt ?? 'pending'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             data-testid="sync-stars-btn"
             onClick={handleStarsSync}
-            className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 text-slate-500 ${
+                isSyncing ? 'animate-spin' : ''
+              }`}
               strokeWidth={1.5}
             />
-            Sync to SMS / STARS
+            Sync SMS / STARS
           </button>
 
           <button
@@ -108,442 +129,275 @@ export const RtoAdminView: React.FC = () => {
             onClick={() =>
               downloadAsqaValidationSample(state.submissions, state.roster)
             }
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#2B3748] bg-[#161F2C] px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-emerald-500/40 hover:text-white"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
-            <Download className="h-3.5 w-3.5 text-emerald-400" strokeWidth={1.5} />
-            Export ASQA Validation Sample
+            Export validation sample
           </button>
         </div>
       </div>
 
-      {/* Top 4 Live KPI Cards */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div
-          className="rounded-xl border border-[#243244] bg-[#111822] p-4"
-          data-testid="kpi-active-students"
+      {/* Clean Full-Width White Register Table */}
+      <div className="overflow-x-auto border-t border-slate-200">
+        <table
+          className="w-full border-collapse text-left text-sm"
+          data-testid="rto-roster-table"
         >
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Active Enrolled Students</span>
-            <Users className="h-4 w-4 text-slate-500" strokeWidth={1.5} />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-slate-100">
-            {totalStudents}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Live across ICT50220 & ICTSS00160
-          </div>
-        </div>
+          <thead className="border-b border-slate-200 text-xs text-slate-500">
+            <tr>
+              <th className="py-3 pr-4 font-medium">Student</th>
+              <th className="px-4 py-3 font-medium">USI</th>
+              <th className="px-4 py-3 font-medium">Hours</th>
+              <th className="px-4 py-3 font-medium">Assessment sign-off</th>
+              <th className="px-4 py-3 font-medium">30-day cert SLA</th>
+              <th className="py-3 pl-4 text-right font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {state.roster.map((student) => {
+              const isUrgent =
+                student.certStatus === 'Ready for Certificate' &&
+                student.certDueDays < 7;
 
-        <div
-          className="rounded-xl border border-[#243244] bg-[#111822] p-4"
-          data-testid="kpi-usi-verified"
-        >
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>USI Verified</span>
-            <ShieldCheck
-              className="h-4 w-4 text-emerald-400"
-              strokeWidth={1.5}
-            />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-emerald-400">
-            {usiVerifiedPct}%{' '}
-            <span className="text-sm font-normal text-slate-400">
-              ({usiVerifiedCount}/{totalStudents})
-            </span>
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            AVETMISS / NCVER pre-issuance check
-          </div>
-        </div>
+              const statusDot =
+                student.assessmentStatus === 'Signed Off — Satisfactory'
+                  ? 'bg-[#15803D]'
+                  : student.assessmentStatus === 'Pending Review'
+                    ? 'bg-[#1D4ED8]'
+                    : student.assessmentStatus === 'Not Yet Satisfactory'
+                      ? 'bg-[#B91C1C]'
+                      : 'bg-slate-400';
 
-        <div
-          className="rounded-xl border border-[#243244] bg-[#111822] p-4"
-          data-testid="kpi-ready-certs"
-        >
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Ready for Certificate</span>
-            <Award className="h-4 w-4 text-amber-400" strokeWidth={1.5} />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold text-slate-100">
-              {readyForCertStudents.length}
-            </span>
-            {urgentCertCount > 0 && (
-              <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                {urgentCertCount} &lt; 7d SLA
-              </span>
-            )}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Clause 9: 30-calendar-day statutory window
-          </div>
-        </div>
+              return (
+                <tr
+                  key={student.id}
+                  data-testid={`roster-row-${student.id}`}
+                  className="hover:bg-slate-50/70"
+                >
+                  <td className="py-3.5 pr-4 align-top">
+                    <div className="font-medium text-slate-900">
+                      {student.name}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-500">
+                      <span className="font-mono">{student.courseCode}</span> ·{' '}
+                      {student.enrolmentType}
+                      {student.organisationName
+                        ? ` (${student.organisationName})`
+                        : ''}
+                    </div>
+                  </td>
 
-        <div
-          className="rounded-xl border border-[#243244] bg-[#111822] p-4"
-          data-testid="kpi-audit-trail"
-        >
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Assessment Audit Trail</span>
-            <FileCheck className="h-4 w-4 text-cyan-400" strokeWidth={1.5} />
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold text-cyan-400">
-            100%
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Human TAE40122 signed-off decisions
-          </div>
-        </div>
-      </div>
+                  <td className="whitespace-nowrap px-4 py-3.5 align-top">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+                      Verified
+                    </div>
+                    <div className="mt-0.5 font-mono text-xs text-slate-500">
+                      {student.usi}
+                    </div>
+                  </td>
 
-      {/* Compliance Roster Table */}
-      <section className="overflow-hidden rounded-xl border border-[#243244] bg-[#111822]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937] px-5 py-3.5">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-100">
-              Student Compliance & Certification Roster
-            </h2>
-            <p className="text-[11px] text-slate-400">
-              Last SMS / STARS batch sync:{' '}
-              <span className="font-mono text-slate-300">
-                {state.lastStarsSyncAt ?? 'Pending'}
-              </span>
-            </p>
-          </div>
-          <span className="font-mono text-[11px] text-slate-400">
-            {state.roster.length} records
-          </span>
-        </div>
+                  <td className="whitespace-nowrap px-4 py-3.5 align-top font-mono text-xs text-slate-700">
+                    {student.learningHoursLogged.toFixed(1)}h
+                  </td>
 
-        <div className="overflow-x-auto">
-          <table
-            className="w-full border-collapse text-left text-xs"
-            data-testid="rto-roster-table"
-          >
-            <thead className="border-b border-[#243244] bg-[#161F2C] font-mono text-[11px] text-slate-400">
-              <tr>
-                <th className="px-4 py-3">Student & Course</th>
-                <th className="px-4 py-3">USI Status</th>
-                <th className="px-4 py-3">Learning Hours</th>
-                <th className="px-4 py-3">Assessment Sign-Off</th>
-                <th className="px-4 py-3">30-Day Cert SLA</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1F2937]">
-              {state.roster.map((student) => {
-                const isUrgent =
-                  student.certStatus === 'Ready for Certificate' &&
-                  student.certDueDays < 7;
-
-                return (
-                  <tr
-                    key={student.id}
-                    data-testid={`roster-row-${student.id}`}
-                    className="hover:bg-[#141D29]"
-                  >
-                    <td className="px-4 py-3 align-top">
-                      <div className="font-semibold text-slate-100">
-                        {student.name}
-                      </div>
-                      <div className="mt-0.5 font-mono text-[11px] text-cyan-400">
-                        {student.courseCode}{' '}
-                        <span className="text-slate-500">
-                          • {student.enrolmentType}
-                          {student.organisationName
-                            ? ` (${student.organisationName})`
-                            : ''}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-[10px] text-slate-500">
-                        {student.paymentScheduleLabel}
-                      </div>
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-3 align-top">
-                      <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                        <CheckCircle2 className="h-3 w-3" strokeWidth={1.75} />
-                        Verified
+                  <td className="px-4 py-3.5 align-top text-xs">
+                    <div className="inline-flex items-center gap-1.5 text-slate-800">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDot}`}
+                      />
+                      <span>
+                        {student.assessmentStatus ===
+                        'Signed Off — Satisfactory'
+                          ? 'Human verified'
+                          : student.assessmentStatus === 'Pending Review'
+                            ? 'Pending review'
+                            : student.assessmentStatus ===
+                                'Not Yet Satisfactory'
+                              ? 'Not yet satisfactory'
+                              : 'In progress'}
                       </span>
-                      <div className="mt-1 font-mono text-[11px] text-slate-400">
-                        {student.usi}
+                    </div>
+                    {student.assessorName && (
+                      <div className="mt-0.5 text-slate-500">
+                        {student.assessorName} ({student.assessorCredential})
                       </div>
-                    </td>
+                    )}
+                  </td>
 
-                    <td className="whitespace-nowrap px-4 py-3 align-top font-mono text-slate-200">
-                      {student.learningHoursLogged.toFixed(1)} hrs
-                    </td>
-
-                    <td className="px-4 py-3 align-top">
-                      {student.assessmentStatus ===
-                      'Signed Off — Satisfactory' ? (
-                        <div>
-                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-                            Assist Draft + Human Verified
-                          </span>
-                          <div className="mt-1 text-[11px] text-slate-300">
-                            {student.assessorName} ({student.assessorCredential})
-                          </div>
+                  <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs">
+                    {student.certStatus === 'Issued' ? (
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-[#15803D]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+                          Issued
+                        </span>
+                        <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+                          {student.certNumber}
                         </div>
-                      ) : student.assessmentStatus === 'Pending Review' ? (
-                        <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] text-cyan-300">
-                          Pending Human Assessor Review
-                        </span>
-                      ) : student.assessmentStatus ===
-                        'Not Yet Satisfactory' ? (
-                        <span className="rounded border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] text-red-300">
-                          NYS — Resubmission Required
-                        </span>
-                      ) : (
-                        <span className="rounded border border-[#2B3748] bg-[#161F2C] px-2 py-0.5 text-[10px] text-slate-400">
-                          Learning In Progress
-                        </span>
-                      )}
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-3 align-top">
-                      {student.certStatus === 'Issued' ? (
-                        <div>
-                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                            Issued ({student.certNumber})
-                          </span>
-                          <div className="mt-1 font-mono text-[10px] text-slate-500">
-                            {student.certIssuedAt}
-                          </div>
-                        </div>
-                      ) : student.certStatus === 'Ready for Certificate' ? (
-                        <div
-                          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] ${
-                            isUrgent
-                              ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
-                              : 'border-[#2B3748] bg-[#161F2C] text-slate-200'
+                      </div>
+                    ) : student.certStatus === 'Ready for Certificate' ? (
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-mono ${
+                          isUrgent
+                            ? 'font-medium text-[#B45309]'
+                            : 'text-slate-700'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            isUrgent ? 'bg-[#B45309]' : 'bg-slate-400'
                           }`}
-                        >
-                          {isUrgent ? (
-                            <AlertTriangle
-                              className="h-3 w-3 text-amber-400"
-                              strokeWidth={1.75}
-                            />
-                          ) : (
-                            <Clock
-                              className="h-3 w-3 text-slate-400"
-                              strokeWidth={1.5}
-                            />
-                          )}
-                          {student.certDueDays} days left
-                        </div>
-                      ) : (
-                        <span className="font-mono text-[11px] text-slate-500">
-                          Awaiting completion
-                        </span>
-                      )}
-                    </td>
+                        />
+                        {student.certDueDays}d left
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
+                  </td>
 
-                    <td className="whitespace-nowrap px-4 py-3 text-right align-top">
-                      <div className="inline-flex items-center gap-1.5">
+                  <td className="whitespace-nowrap py-3.5 pl-4 text-right align-top">
+                    <div className="inline-flex items-center gap-3 text-xs">
+                      <button
+                        type="button"
+                        data-testid={`download-audit-${student.id}`}
+                        onClick={() => handleDownloadAudit(student)}
+                        className="font-medium text-slate-600 hover:text-slate-900"
+                      >
+                        Audit pack
+                      </button>
+
+                      {student.certStatus === 'Ready for Certificate' && (
                         <button
                           type="button"
-                          data-testid={`download-audit-${student.id}`}
-                          onClick={() => handleDownloadAudit(student)}
-                          className="inline-flex items-center gap-1 rounded border border-[#2B3748] bg-[#161F2C] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-cyan-200"
+                          data-testid={`issue-cert-${student.id}`}
+                          onClick={() => handleIssueCert(student)}
+                          className="rounded-md bg-slate-900 px-2.5 py-1 font-medium text-white hover:bg-slate-800"
                         >
-                          <Download className="h-3 w-3" strokeWidth={1.5} />
-                          Audit Bundle
+                          Issue cert
                         </button>
+                      )}
 
-                        {student.certStatus === 'Ready for Certificate' && (
-                          <button
-                            type="button"
-                            data-testid={`issue-cert-${student.id}`}
-                            onClick={() => handleIssueCert(student)}
-                            className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500"
-                          >
-                            <Award className="h-3 w-3" strokeWidth={1.5} />
-                            Issue Cert
-                          </button>
-                        )}
+                      {student.certStatus === 'Issued' && (
+                        <button
+                          type="button"
+                          onClick={() => setCertPreviewStudent(student)}
+                          className="font-medium text-[#1D4ED8] hover:text-blue-800"
+                        >
+                          View record
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-                        {student.certStatus === 'Issued' && (
-                          <button
-                            type="button"
-                            onClick={() => setCertPreviewStudent(student)}
-                            className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
-                          >
-                            View Record
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Immutable Audit Trail Feed */}
-      <section className="mt-6 rounded-xl border border-[#1F2937] bg-[#111822] p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold tracking-wide text-slate-300 uppercase">
-            Recent Compliance & Assessment Audit Trail
-          </h2>
-          <span className="font-mono text-[10px] text-slate-500">
-            Immutable Log • 2-Year Assessment Retention
-          </span>
-        </div>
-        <div className="space-y-2">
-          {state.auditTrail.slice(0, 6).map((entry) => (
-            <div
-              key={entry.id}
-              className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#1F2937] bg-[#0B1117] px-3 py-2 text-xs"
-            >
-              <div>
-                <span className="font-medium text-emerald-400">
-                  {entry.action}
-                </span>
-                <span className="mx-1.5 text-slate-600">—</span>
-                <span className="text-slate-300">{entry.detail}</span>
-              </div>
-              <div className="font-mono text-[10px] text-slate-500">
-                {entry.actor} • {entry.timestamp}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Onshore Region & Retention Footer */}
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1F2937] bg-[#111822] px-4 py-3 text-xs text-slate-400">
-        <div className="flex items-center gap-2">
-          <Server
-            className="h-3.5 w-3.5 shrink-0 text-emerald-400"
-            strokeWidth={1.5}
-          />
-          <span>
-            Australian Onshore Region (ap-southeast-2 Sydney) • Clause 17 TPA
-            Monitoring Active • 2-Year Assessment & 30-Year AQF Register
-            Retention Ready
-          </span>
-        </div>
-        <span className="font-mono text-[11px] text-slate-500">
-          STARS / NCVER Export Compliant
-        </span>
+      {/* Quiet Footer */}
+      <footer className="mt-10 border-t border-slate-200 pt-5 text-xs text-slate-500">
+        <p>
+          Hosted in Sydney (ap-southeast-2) · 2-year assessment retention &amp;
+          30-year AQF register ready · Preview build subject to executed
+          Third-Party Agreement with {PARTNER_RTO_LABEL}
+        </p>
       </footer>
 
-      {/* Certificate / AQF Record Preview Modal (NO NRT Logo) */}
+      {/* Minimalist Paper-Style Certificate Preview Modal (NO NRT Logo) */}
       {certPreviewStudent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cert-modal-title"
           data-testid="cert-preview-modal"
         >
-          <div className="w-full max-w-lg rounded-xl border border-[#243244] bg-[#111822] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#1F2937] px-5 py-4">
+          <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-lg">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <h2
                 id="cert-modal-title"
-                className="text-sm font-semibold text-slate-100"
+                className="text-sm font-semibold text-slate-900"
               >
-                AQF Issuance Record Preview
+                AQF issuance record
               </h2>
               <button
                 type="button"
                 onClick={() => setCertPreviewStudent(null)}
                 aria-label="Close certificate preview"
-                className="rounded p-1 text-slate-400 hover:bg-[#182230] hover:text-slate-100"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="p-5">
-              <div className="rounded-lg border border-[#2B3748] bg-[#0B1117] p-5">
-                <div className="flex items-start justify-between gap-3 border-b border-[#1F2937] pb-3">
-                  <div>
-                    <div className="font-mono text-xs font-semibold text-emerald-400">
-                      {PARTNER_RTO_LABEL}
-                    </div>
-                    <div className="mt-0.5 text-[11px] text-slate-400">
-                      30-Year AQF Certification Register Record
-                    </div>
-                  </div>
-                  <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
-                    {certPreviewStudent.certNumber}
-                  </span>
+            <div className="px-8 py-7">
+              <div className="flex items-baseline justify-between border-b border-slate-200 pb-4">
+                <div className="text-sm font-semibold text-slate-900">
+                  {PARTNER_RTO_LABEL}
                 </div>
-
-                <div className="mt-4 space-y-2.5 text-xs">
-                  <div>
-                    <span className="block text-[10px] tracking-wide text-slate-500 uppercase">
-                      Awarded To
-                    </span>
-                    <span className="text-base font-semibold text-slate-100">
-                      {certPreviewStudent.name}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <span className="block text-[10px] tracking-wide text-slate-500 uppercase">
-                        Verified USI
-                      </span>
-                      <span className="font-mono text-slate-200">
-                        {certPreviewStudent.usi}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[10px] tracking-wide text-slate-500 uppercase">
-                        Issuance Timestamp
-                      </span>
-                      <span className="font-mono text-slate-200">
-                        {certPreviewStudent.certIssuedAt}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="block text-[10px] tracking-wide text-slate-500 uppercase">
-                      Qualification / Skill Set
-                    </span>
-                    <span className="font-medium text-slate-100">
-                      {certPreviewStudent.courseCode} —{' '}
-                      {certPreviewStudent.courseTitle}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="block text-[10px] tracking-wide text-slate-500 uppercase">
-                      Human Assessor Sign-Off
-                    </span>
-                    <span className="text-slate-300">
-                      {certPreviewStudent.assessorName ?? 'David Kowalski'} (
-                      {certPreviewStudent.assessorCredential ?? 'TAE40122'})
-                    </span>
-                  </div>
-                </div>
-
-                <p className="mt-4 border-t border-[#1F2937] pt-3 text-[10px] leading-relaxed text-slate-500">
-                  {CLAUSE_17_DISCLOSURE} Official testamur / Statement of
-                  Attainment is issued directly from the Partner RTO Student
-                  Management System.
-                </p>
+                <span className="font-mono text-xs text-slate-500">
+                  {certPreviewStudent.certNumber}
+                </span>
               </div>
 
-              <div className="mt-4 flex justify-end gap-2">
+              <div className="mt-6 space-y-4">
+                <div>
+                  <div className="text-xs text-slate-500">Awarded to</div>
+                  <div className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
+                    {certPreviewStudent.name}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs text-slate-500">
+                    Qualification / Skill Set
+                  </div>
+                  <div className="mt-0.5 text-sm font-medium text-slate-900">
+                    {certPreviewStudent.courseCode} —{' '}
+                    {certPreviewStudent.courseTitle}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 border-t border-slate-200 pt-4 text-xs">
+                  <div>
+                    <div className="text-slate-500">Verified USI</div>
+                    <div className="mt-0.5 font-mono text-slate-800">
+                      {certPreviewStudent.usi}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Issued</div>
+                    <div className="mt-0.5 font-mono text-slate-800">
+                      {certPreviewStudent.certIssuedAt}
+                    </div>
+                  </div>
+                  <div className="col-span-2">
+                    <div className="text-slate-500">Assessor sign-off</div>
+                    <div className="mt-0.5 text-slate-800">
+                      {certPreviewStudent.assessorName ?? 'David Kowalski'} (
+                      {certPreviewStudent.assessorCredential ?? 'TAE40122'})
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-6 border-t border-slate-200 pt-4 text-[11px] leading-relaxed text-slate-500">
+                {CLAUSE_17_DISCLOSURE}
+              </p>
+
+              <div className="mt-6 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => handleDownloadAudit(certPreviewStudent)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#243244] bg-[#161F2C] px-3.5 py-2 text-xs text-slate-200 hover:border-cyan-500/40"
+                  className="rounded-md border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
-                  <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Download Audit Bundle
+                  Download audit pack
                 </button>
                 <button
                   type="button"
                   onClick={() => setCertPreviewStudent(null)}
-                  className="rounded-md bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-500"
+                  className="rounded-md bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
                 >
                   Close
                 </button>
@@ -553,91 +407,78 @@ export const RtoAdminView: React.FC = () => {
         </div>
       )}
 
-      {/* SMS / STARS Sync Summary Drawer */}
+      {/* Clean White SMS / STARS Sync Drawer */}
       {syncDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/70"
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/35"
           role="dialog"
           aria-modal="true"
           aria-labelledby="stars-sync-title"
           data-testid="stars-sync-drawer"
         >
-          <div className="flex h-full w-full max-w-md flex-col border-l border-[#243244] bg-[#111822] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#1F2937] px-5 py-4">
+          <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h2
                   id="stars-sync-title"
-                  className="text-sm font-semibold text-slate-100"
+                  className="text-sm font-semibold text-slate-900"
                 >
-                  SMS / STARS & USI Batch Sync
+                  SMS / STARS sync
                 </h2>
-                <p className="text-xs text-slate-400">
-                  AVETMISS NAT00080 / NAT00120 / NAT00130 Validation
+                <p className="text-xs text-slate-500">
+                  AVETMISS &amp; USI field validation
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSyncDrawerOpen(false)}
                 aria-label="Close sync drawer"
-                className="rounded p-1 text-slate-400 hover:bg-[#182230] hover:text-slate-100"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto px-6 py-6">
               {isSyncing ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
                   <RefreshCw
-                    className="h-8 w-8 animate-spin text-cyan-400"
+                    className="h-6 w-6 animate-spin text-slate-500"
                     strokeWidth={1.5}
                   />
-                  <p className="mt-3 text-sm font-medium text-slate-200">
-                    Validating USI & STARS fields...
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Checking {totalStudents} active enrolment records against
-                    NCVER schema rules.
+                  <p className="mt-3 text-sm font-medium text-slate-900">
+                    Validating {totalStudents} records...
                   </p>
                 </div>
               ) : (
                 syncDone && (
-                  <div className="space-y-4" data-testid="stars-sync-complete">
-                    <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5">
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
-                        strokeWidth={1.75}
-                      />
-                      <div className="text-xs text-emerald-200">
-                        <div className="font-semibold text-emerald-300">
-                          Batch Validation Passed — 0 Errors
-                        </div>
-                        <p className="mt-0.5 text-[11px] text-slate-300">
-                          Completed at {state.lastStarsSyncAt} (ap-southeast-2)
-                        </p>
-                      </div>
+                  <div className="space-y-5" data-testid="stars-sync-complete">
+                    <div className="flex items-center gap-2 text-sm font-medium text-[#15803D]">
+                      <span className="h-2 w-2 rounded-full bg-[#15803D]" />
+                      Validation passed · 0 errors
                     </div>
+                    <p className="text-xs text-slate-500">
+                      Synced at {state.lastStarsSyncAt} (ap-southeast-2)
+                    </p>
 
-                    <div className="space-y-2 rounded-lg border border-[#1F2937] bg-[#0B1117] p-3.5 font-mono text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">
-                          Enrolment records checked
-                        </span>
-                        <span className="text-slate-100">{totalStudents}</span>
+                    <dl className="divide-y divide-slate-200 border-t border-slate-200 text-xs">
+                      <div className="flex justify-between py-2.5">
+                        <dt className="text-slate-500">Enrolment records</dt>
+                        <dd className="font-mono text-slate-900">
+                          {totalStudents}
+                        </dd>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">
-                          USI registry matches
-                        </span>
-                        <span className="text-emerald-400">
-                          {usiVerifiedCount}/{totalStudents} (100%)
-                        </span>
+                      <div className="flex justify-between py-2.5">
+                        <dt className="text-slate-500">USI verified</dt>
+                        <dd className="font-mono text-slate-900">
+                          {usiVerifiedCount}/{totalStudents}
+                        </dd>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">
+                      <div className="flex justify-between py-2.5">
+                        <dt className="text-slate-500">
                           Human-signed outcomes
-                        </span>
-                        <span className="text-emerald-400">
+                        </dt>
+                        <dd className="font-mono text-slate-900">
                           {
                             state.roster.filter(
                               (r) =>
@@ -645,37 +486,35 @@ export const RtoAdminView: React.FC = () => {
                                 'Signed Off — Satisfactory',
                             ).length
                           }
-                        </span>
+                        </dd>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">
-                          AQF certificates issued
-                        </span>
-                        <span className="text-cyan-400">
+                      <div className="flex justify-between py-2.5">
+                        <dt className="text-slate-500">Certificates issued</dt>
+                        <dd className="font-mono text-slate-900">
                           {
                             state.roster.filter(
                               (r) => r.certStatus === 'Issued',
                             ).length
                           }
-                        </span>
+                        </dd>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">
-                          Clause 18 prepaid fee breaches
-                        </span>
-                        <span className="text-emerald-400">0</span>
+                      <div className="flex justify-between py-2.5">
+                        <dt className="text-slate-500">
+                          Prepaid fee cap breaches
+                        </dt>
+                        <dd className="font-mono text-[#15803D]">0</dd>
                       </div>
-                    </div>
+                    </dl>
                   </div>
                 )
               )}
             </div>
 
-            <div className="border-t border-[#1F2937] px-5 py-3.5 text-right">
+            <div className="border-t border-slate-200 px-6 py-4 text-right">
               <button
                 type="button"
                 onClick={() => setSyncDrawerOpen(false)}
-                className="rounded-md bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-500"
+                className="rounded-md bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
               >
                 Done
               </button>

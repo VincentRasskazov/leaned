@@ -12,7 +12,7 @@ test.describe('Lean Education End-to-End Verification', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.goto('./');
-    await expect(page.getByTestId('staging-banner')).toBeVisible();
+    await expect(page.getByTestId('preview-footer-notice')).toBeVisible();
 
     // Check robots noindex meta tag
     const robotsContent = await page
@@ -24,11 +24,13 @@ test.describe('Lean Education End-to-End Verification', () => {
     const upfrontText = await page
       .getByTestId('b2c-upfront-amount')
       .textContent();
-    const upfrontValue = Number((upfrontText ?? '').replace(/[^0-9]/g, ''));
+    expect(upfrontText).toContain('$995 upfront');
+    const upfrontMatch = (upfrontText ?? '').match(/\$(\d+)/);
+    const upfrontValue = Number(upfrontMatch?.[1] ?? 0);
     expect(upfrontValue).toBe(995);
     expect(upfrontValue).toBeLessThan(1500);
 
-    // Toggle to B2B and test seat calculator volume discount
+    // Toggle to Team (B2B) and test seat calculator volume discount
     await page.getByTestId('toggle-b2b').click();
     await expect(page.getByTestId('b2b-pricing-panel')).toBeVisible();
     await expect(page.getByTestId('b2b-seats-value')).toHaveText('6');
@@ -38,7 +40,7 @@ test.describe('Lean Education End-to-End Verification', () => {
     await page.getByTestId('b2b-seats-inc').click();
     await expect(page.getByTestId('b2b-seats-value')).toHaveText('7');
 
-    // Switch back to B2C
+    // Switch back to Individual (B2C)
     await page.getByTestId('toggle-b2c').click();
 
     // Test Request Course Guide / Enquire modal
@@ -72,10 +74,16 @@ test.describe('Lean Education End-to-End Verification', () => {
     expect(errors).toEqual([]);
   });
 
-  test('2. Portal Login Modal opens and all 3 one-click demo role buttons switch views cleanly', async ({
+  test('2. Portal Login Modal and floating view switcher collapse/expand work cleanly', async ({
     page,
   }) => {
     await page.goto('./');
+
+    // Test floating view switcher collapse / expand
+    await page.getByTestId('switcher-hide-btn').click();
+    await expect(page.getByTestId('switcher-expand-btn')).toBeVisible();
+    await page.getByTestId('switcher-expand-btn').click();
+    await expect(page.getByTestId('floating-view-switcher')).toBeVisible();
 
     // Student role
     await page.getByTestId('portal-login-btn').click();
@@ -107,19 +115,21 @@ test.describe('Lean Education End-to-End Verification', () => {
     await page.goto('./');
     await page.getByTestId('reset-demo-btn').click();
 
-    // Navigate to Student View via Storefront Preview Live Lab button
+    // Navigate to Student View via Storefront Open lab link
     await page.getByTestId('unit-preview-lab-btn').click();
     await expect(page.getByTestId('student-learning-module')).toBeVisible();
 
-    // Verify Step 2 is strictly LOCKED before learning completion
-    await expect(page.getByTestId('step-2-lock-status')).toHaveText('LOCKED');
+    // Verify Step 2 is strictly locked before learning completion
+    await expect(page.getByTestId('step-2-lock-status')).toContainText(
+      'Locked',
+    );
     await expect(page.getByTestId('student-step-2-btn')).toBeDisabled();
 
     // Answer both knowledge check questions correctly to unlock Step 2
     await page.getByTestId('quiz-q1-opt-1').click();
     await page.getByTestId('quiz-q2-opt-1').click();
 
-    await expect(page.getByTestId('step-2-lock-status')).toHaveText('UNLOCKED');
+    await expect(page.getByTestId('student-step-2-btn')).toBeEnabled();
     await page.getByTestId('proceed-to-lab-btn').click();
     await expect(page.getByTestId('student-siem-lab')).toBeVisible();
 
@@ -177,7 +187,7 @@ test.describe('Lean Education End-to-End Verification', () => {
     // Switch back to Lachlan Reid's brand-new live submission
     await page.getByTestId('queue-item-stu-lachlan').click();
     await expect(page.getByTestId('queue-item-stu-lachlan')).toContainText(
-      'NEW',
+      'New',
     );
     await expect(page.getByTestId('assist-recommendation-badge')).toContainText(
       'Satisfactory',
@@ -196,7 +206,7 @@ test.describe('Lean Education End-to-End Verification', () => {
 
     // RTO Admin View: Lachlan Reid is now Ready for Certificate
     const lachlanRow = page.getByTestId('roster-row-stu-lachlan');
-    await expect(lachlanRow).toContainText('Assist Draft + Human Verified');
+    await expect(lachlanRow).toContainText('Human verified');
     await expect(lachlanRow).toContainText('David Kowalski (TAE40122)');
     await expect(page.getByTestId('kpi-ready-certs')).toContainText('3');
 
@@ -283,7 +293,7 @@ test.describe('Lean Education End-to-End Verification', () => {
     await page.getByTestId('reset-demo-btn').click();
     await page.getByTestId('nav-tab-student').click();
 
-    // Use Quick-Complete Learning demo shortcut
+    // Use Skip to lab (demo) shortcut
     await page.getByTestId('quick-complete-learning-btn').click();
     await expect(page.getByTestId('student-siem-lab')).toBeVisible();
 

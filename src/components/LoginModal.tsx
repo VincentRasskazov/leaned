@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Building2,
-  ClipboardCheck,
-  GraduationCap,
-  Lock,
-  Mail,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 
 interface LoginModalProps {
@@ -35,173 +27,132 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"
       data-testid="login-modal"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#243244] bg-[#111822] shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#1F2937] px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-              <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
-            </span>
-            <div>
-              <h2
-                id="login-modal-title"
-                className="text-sm font-semibold text-slate-100"
-              >
-                Lean Education Portal Sign-In
-              </h2>
-              <p className="text-xs text-slate-400">
-                Australian Onshore VET Environment (ap-southeast-2)
-              </p>
-            </div>
+      <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white shadow-lg">
+        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+          <div>
+            <h2
+              id="login-modal-title"
+              className="text-base font-semibold text-slate-900"
+            >
+              Sign in to Lean Education
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Use your portal credentials or select a preview account below.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign-in modal"
-            className="rounded p-1 text-slate-400 transition-colors hover:bg-[#182230] hover:text-slate-100"
+            className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 px-5 pt-4 pb-4">
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
           <div>
             <label
               htmlFor="portal-email"
-              className="mb-1 block text-xs font-medium text-slate-300"
+              className="mb-1.5 block text-xs font-medium text-slate-700"
             >
-              Work or Student Email
+              Email address
             </label>
-            <div className="relative">
-              <Mail
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
-                strokeWidth={1.5}
-              />
-              <input
-                id="portal-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@organisation.com.au"
-                className="w-full rounded-md border border-[#243244] bg-[#0B1117] py-2 pr-3 pl-9 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
+            <input
+              id="portal-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@organisation.com.au"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none"
+            />
           </div>
 
           <div>
             <label
               htmlFor="portal-password"
-              className="mb-1 block text-xs font-medium text-slate-300"
+              className="mb-1.5 block text-xs font-medium text-slate-700"
             >
               Password
             </label>
-            <div className="relative">
-              <Lock
-                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
-                strokeWidth={1.5}
-              />
-              <input
-                id="portal-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter any password for preview"
-                className="w-full rounded-md border border-[#243244] bg-[#0B1117] py-2 pr-3 pl-9 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
+            <input
+              id="portal-password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password"
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none"
+            />
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
           >
-            Sign In
+            Continue
           </button>
         </form>
 
-        <div className="border-t border-[#1F2937] bg-[#0D141D] px-5 py-4 rounded-b-xl">
-          <p className="mb-2.5 text-[11px] font-medium tracking-wide text-slate-400 uppercase">
-            Instant Demo Role Access
+        <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 rounded-b-lg">
+          <p className="mb-2.5 text-xs font-medium text-slate-600">
+            Quick preview access
           </p>
-          <div className="space-y-2">
+          <div className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
             <button
               type="button"
               data-testid="demo-login-student"
               onClick={() => handleRoleAccess('student')}
-              className="flex w-full items-center justify-between rounded-md border border-[#243244] bg-[#161F2C] px-3 py-2.5 text-left transition-colors hover:border-emerald-500/50 hover:bg-[#182230]"
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50"
             >
-              <div className="flex items-center gap-2.5">
-                <GraduationCap
-                  className="h-4 w-4 text-emerald-400"
-                  strokeWidth={1.5}
-                />
-                <div>
-                  <div className="text-xs font-medium text-slate-100">
-                    Enter as Student (Lachlan Reid)
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    ICT50220 • ICTCYS407 Gated SIEM Lab
-                  </div>
+              <div>
+                <div className="text-sm font-medium text-slate-900">
+                  Lachlan Reid
+                </div>
+                <div className="text-xs text-slate-500">
+                  Student · ICT50220
                 </div>
               </div>
-              <span className="font-mono text-[11px] text-emerald-400">
-                Student
-              </span>
+              <span className="text-xs font-medium text-[#1D4ED8]">Open</span>
             </button>
 
             <button
               type="button"
               data-testid="demo-login-trainer"
               onClick={() => handleRoleAccess('trainer')}
-              className="flex w-full items-center justify-between rounded-md border border-[#243244] bg-[#161F2C] px-3 py-2.5 text-left transition-colors hover:border-cyan-500/50 hover:bg-[#182230]"
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50"
             >
-              <div className="flex items-center gap-2.5">
-                <ClipboardCheck
-                  className="h-4 w-4 text-cyan-400"
-                  strokeWidth={1.5}
-                />
-                <div>
-                  <div className="text-xs font-medium text-slate-100">
-                    Enter as Trainer / Assessor (David Kowalski, TAE40122)
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Split-screen Marking & Human Sign-Off
-                  </div>
+              <div>
+                <div className="text-sm font-medium text-slate-900">
+                  David Kowalski
+                </div>
+                <div className="text-xs text-slate-500">
+                  Trainer / Assessor · TAE40122
                 </div>
               </div>
-              <span className="font-mono text-[11px] text-cyan-400">
-                Assessor
-              </span>
+              <span className="text-xs font-medium text-[#1D4ED8]">Open</span>
             </button>
 
             <button
               type="button"
               data-testid="demo-login-rto"
               onClick={() => handleRoleAccess('rto-admin')}
-              className="flex w-full items-center justify-between rounded-md border border-[#243244] bg-[#161F2C] px-3 py-2.5 text-left transition-colors hover:border-amber-500/50 hover:bg-[#182230]"
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50"
             >
-              <div className="flex items-center gap-2.5">
-                <Building2
-                  className="h-4 w-4 text-amber-400"
-                  strokeWidth={1.5}
-                />
-                <div>
-                  <div className="text-xs font-medium text-slate-100">
-                    Enter as Partner RTO Compliance (Priya Nair)
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    USI Audit, 30-Day Cert SLA & STARS Sync
-                  </div>
+              <div>
+                <div className="text-sm font-medium text-slate-900">
+                  Priya Nair
+                </div>
+                <div className="text-xs text-slate-500">
+                  Partner RTO Compliance
                 </div>
               </div>
-              <span className="font-mono text-[11px] text-amber-400">
-                RTO Hub
-              </span>
+              <span className="text-xs font-medium text-[#1D4ED8]">Open</span>
             </button>
           </div>
         </div>
