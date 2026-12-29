@@ -1,245 +1,253 @@
-import { RAW_SIEM_EVENTS } from '../data/siemLogs';
-import { AT1_WRITTEN_QUESTIONS } from '../data/vetData';
+import { AT1_QUESTIONS } from '../data/assessments/at1Questions';
+import { AT2_SIEM_EVENTS } from '../data/assessments/at2SiemDataset';
 import type {
   AssessorReviewAnalysis,
   CriterionEvaluation,
   IntegritySignal,
   SubmissionRecord,
+  ThreatCampaignKey,
 } from '../types';
 
-function extractMatchingSnippet(text: string, regex: RegExp): string | null {
+function extractLineSnippet(text: string, regex: RegExp): string | null {
   const lines = text
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
   for (const line of lines) {
     if (regex.test(line)) {
-      return line.length > 155 ? `${line.slice(0, 152)}...` : line;
+      return line.length > 160 ? `${line.slice(0, 157)}...` : line;
     }
   }
   return null;
 }
 
+const CAMPAIGN_DEFS: Array<{
+  key: ThreatCampaignKey;
+  label: string;
+  eventIds: string[];
+}> = [
+  {
+    key: 'sqli',
+    label: 'SQL Injection on /api/v1/login (EVT-106/108/109, 192.168.1.104)',
+    eventIds: ['EVT-106', 'EVT-108', 'EVT-109'],
+  },
+  {
+    key: 'ssh_credential_attack',
+    label: 'SSH Password Brute Force on bastion-01 (EVT-115–117, 203.0.113.88)',
+    eventIds: ['EVT-115', 'EVT-116', 'EVT-117'],
+  },
+  {
+    key: 'leaked_api_token',
+    label: 'Leaked Service Bearer Token Bulk Export (EVT-123–125, 198.51.100.5)',
+    eventIds: ['EVT-123', 'EVT-124', 'EVT-125'],
+  },
+  {
+    key: 'ddos_udp_syn',
+    label: 'UDP/123 Amplification & SYN DDoS Flood (EVT-131–133, 203.0.113.10)',
+    eventIds: ['EVT-131', 'EVT-132', 'EVT-133'],
+  },
+  {
+    key: 'wifi_evil_twin',
+    label: 'Alexandria Wi-Fi Deauth, Evil Twin & WS-ALEX-044 Execution (EVT-137–140)',
+    eventIds: ['EVT-137', 'EVT-138', 'EVT-139', 'EVT-140'],
+  },
+];
+
 export function analyseSubmission(
   submission: SubmissionRecord,
 ): AssessorReviewAnalysis {
   const combinedReport = [
-    submission.triageReport.executiveSummary,
-    submission.triageReport.threatFindings,
-    submission.triageReport.containmentRemediation,
-    submission.triageReport.stakeholderDistribution,
+    submission.triageReport.datasetScopeReliability,
+    submission.triageReport.discrepancyAnalysis,
+    submission.triageReport.remediationPlan,
+    submission.triageReport.detectionRuleLessons,
+    submission.triageReport.executiveBriefDistribution,
   ]
     .join('\n')
     .trim();
   const reportLower = combinedReport.toLowerCase();
 
-  // 1. Evaluate AT1 Written Knowledge Questions (4 questions)
-  const at1Gaps: string[] = [];
+  // 1. Evaluate AT1 (10 Written Knowledge Questions)
   let at1PassedCount = 0;
+  const at1Gaps: string[] = [];
 
-  for (const q of AT1_WRITTEN_QUESTIONS) {
+  for (const q of AT1_QUESTIONS) {
     const answer = (submission.at1Answers[q.id] ?? '').trim();
-    const matchedConcepts = q.expectedConcepts.filter((rx) => rx.test(answer));
-    if (answer.length >= 60 && matchedConcepts.length >= 2) {
+    const wordCount = answer ? answer.split(/\s+/).length : 0;
+    const matched = q.expectedConcepts.filter((rx) => rx.test(answer));
+    if (wordCount >= 22 && matched.length >= Math.min(2, q.expectedConcepts.length)) {
       at1PassedCount += 1;
-    } else if (answer.length < 30) {
-      at1Gaps.push(`AT1 ${q.label} is blank or too brief (${answer.length} chars).`);
+    } else if (wordCount < 12) {
+      at1Gaps.push(`AT1 Q${q.number} (${q.title}) is incomplete (${wordCount} words).`);
     } else {
-      at1Gaps.push(
-        `AT1 ${q.label} needs clearer coverage of ${q.conceptSummary}.`,
-      );
+      at1Gaps.push(`AT1 Q${q.number} needs clearer technical detail on ${q.conceptSummary}.`);
     }
   }
 
-  // 2. Evaluate AT2 Raw SIEM Triage by threat group (SQLi, SSH brute force, Leaked token)
-  const flaggedAsThreat = Object.entries(submission.flaggedLogs)
-    .filter(([, status]) => status === 'threat')
+  // 2. Evaluate AT2 Multi-Source SIEM Triage
+  const taggedThreats = Object.entries(submission.eventTags)
+    .filter(([, tag]) => tag === 'threat')
     .map(([id]) => id);
-  const flaggedAsBenign = Object.entries(submission.flaggedLogs)
-    .filter(([, status]) => status === 'benign')
+  const taggedBenign = Object.entries(submission.eventTags)
+    .filter(([, tag]) => tag === 'benign')
+    .map(([id]) => id);
+  const taggedAnomaly = Object.entries(submission.eventTags)
+    .filter(([, tag]) => tag === 'anomaly')
     .map(([id]) => id);
 
-  const threatGroups: Array<{
-    key: 'sqli' | 'ssh_bruteforce' | 'leaked_token';
-    label: string;
-    anchorIds: string[];
-  }> = [
-    {
-      key: 'sqli',
-      label: 'SQL Injection on /api/v1/login (EVT-004/006, 192.168.1.104)',
-      anchorIds: ['EVT-004', 'EVT-006'],
-    },
-    {
-      key: 'ssh_bruteforce',
-      label: 'SSH Brute Force on bastion-ssh-01 (EVT-012–014, 203.0.113.88)',
-      anchorIds: ['EVT-012', 'EVT-013', 'EVT-014'],
-    },
-    {
-      key: 'leaked_token',
-      label: 'Leaked Service Token Bulk Export (EVT-020–022, 198.51.100.5)',
-      anchorIds: ['EVT-020', 'EVT-021', 'EVT-022'],
-    },
-  ];
+  const campaignsDetected: ThreatCampaignKey[] = [];
+  const campaignsMissed: string[] = [];
 
-  const foundGroups = threatGroups.filter((g) =>
-    g.anchorIds.some((id) => flaggedAsThreat.includes(id)),
-  );
-  const missedThreats = threatGroups
-    .filter((g) => !g.anchorIds.some((id) => flaggedAsThreat.includes(id)))
-    .map((g) => g.label);
+  for (const camp of CAMPAIGN_DEFS) {
+    if (camp.eventIds.some((id) => taggedThreats.includes(id))) {
+      campaignsDetected.push(camp.key);
+    } else {
+      campaignsMissed.push(camp.label);
+    }
+  }
 
-  const falsePositivesMisflagged = flaggedAsThreat
+  const falsePositivesMisflagged = taggedThreats
     .filter((id) => {
-      const row = RAW_SIEM_EVENTS.find((e) => e.id === id);
-      return !row || row.groundTruth !== 'threat';
+      const ev = AT2_SIEM_EVENTS.find((e) => e.id === id);
+      return !ev || ev.groundTruth !== 'threat';
     })
     .map((id) => {
-      const row = RAW_SIEM_EVENTS.find((e) => e.id === id);
-      if (!row) return id;
-      const ticketNote = row.relatedChangeTicket
-        ? ` [${row.relatedChangeTicket}]`
-        : '';
-      return `${row.id} (${row.srcIp}${ticketNote} — ${row.excerpt})`;
+      const ev = AT2_SIEM_EVENTS.find((e) => e.id === id);
+      if (!ev) return id;
+      const ticket = ev.relatedTicket ? ` [${ev.relatedTicket}]` : '';
+      return `${ev.id} (${ev.srcIp}${ticket})`;
     });
 
-  const misflaggedChg4192 = flaggedAsThreat.some(
-    (id) => id === 'EVT-010' || id === 'EVT-024',
-  );
-  const verifiedChg4192InReportOrFlag =
-    !misflaggedChg4192 &&
-    (flaggedAsBenign.includes('EVT-010') ||
-      flaggedAsBenign.includes('EVT-024') ||
-      /chg-4192|10\.0\.0\.250|nessus/i.test(combinedReport));
+  const falsePositivesClearedCount = taggedBenign.filter((id) => {
+    const ev = AT2_SIEM_EVENTS.find((e) => e.id === id);
+    return ev && ev.groundTruth === 'false_positive';
+  }).length;
+
+  const anomalyIdentified =
+    taggedAnomaly.includes('EVT-121') ||
+    taggedAnomaly.includes('EVT-122') ||
+    /192\s*s|clock|cmos|994812|duplicate/i.test(
+      submission.triageReport.datasetScopeReliability,
+    );
 
   // 3. Deterministic Integrity & Telemetry Signals
   const integritySignals: IntegritySignal[] = [];
 
   const inspectedCount = submission.telemetry.inspectedLogIds.length;
+  const refTabsCount = submission.telemetry.referenceTabsOpened.length;
   const filterCount = submission.telemetry.filtersUsed.length;
-  const checkedChangeReg = submission.telemetry.checkedChangeRegister;
 
-  if (inspectedCount >= 3 && (filterCount >= 1 || checkedChangeReg)) {
+  if (inspectedCount >= 4 && (refTabsCount >= 1 || filterCount >= 1)) {
     integritySignals.push({
-      label: 'SIEM investigation telemetry',
+      label: 'Workbench telemetry & CAB checks',
       status: 'pass',
-      detail: `Opened ${inspectedCount} raw payload(s), used ${filterCount} filter(s), Change Register ${checkedChangeReg ? 'checked' : 'not opened'}.`,
+      detail: `Inspected ${inspectedCount} raw payloads, applied ${filterCount} filter(s), opened ${refTabsCount} reference drawer tab(s), dataset export: ${submission.telemetry.datasetExported ? 'Yes' : 'No'}.`,
     });
   } else {
     integritySignals.push({
-      label: 'SIEM investigation telemetry',
+      label: 'Workbench telemetry & CAB checks',
       status: 'warn',
-      detail: `Low interactive investigation activity (${inspectedCount} payloads opened, Change Register ${checkedChangeReg ? 'checked' : 'not checked'}).`,
+      detail: `Low interactive workbench depth (${inspectedCount} payloads opened, ${refTabsCount} reference drawers checked).`,
     });
   }
 
-  const totalChars =
+  const totalWrittenChars =
     combinedReport.length +
     Object.values(submission.at1Answers).join('').trim().length;
-  const pastedLargeBlock =
-    submission.telemetry.largestPasteChars >= 240 &&
-    submission.telemetry.typedChars < 60;
+  const largeUneditedPaste =
+    submission.telemetry.largestPasteChars >= 300 &&
+    submission.telemetry.typedChars < 80;
 
-  if (combinedReport.length < 140) {
+  if (combinedReport.length < 200) {
     integritySignals.push({
-      label: 'Written depth & authorship',
+      label: 'Portfolio depth & authorship',
       status: 'fail',
-      detail: `AT3 triage report is unusually short (${combinedReport.length} chars) for a Diploma-level incident report.`,
+      detail: `AT3 report is insufficient (${combinedReport.length} chars) for a Diploma threat intelligence submission.`,
     });
-  } else if (pastedLargeBlock) {
+  } else if (largeUneditedPaste) {
     integritySignals.push({
-      label: 'Large paste detected',
+      label: 'Paste pattern flagged for oral probe',
       status: 'warn',
-      detail: `Single paste of ${submission.telemetry.largestPasteChars} chars with minimal manual editing (${submission.telemetry.typedChars} typed chars). Verify in walkthrough or live call.`,
+      detail: `Large paste (${submission.telemetry.largestPasteChars} chars) with minimal manual typing (${submission.telemetry.typedChars} chars). Probe during AT4 verification.`,
     });
   } else {
     integritySignals.push({
-      label: 'Written depth & authorship',
+      label: 'Portfolio depth & authorship',
       status: 'pass',
-      detail: `Substantive AT1 + AT3 evidence (${totalChars} total chars) with signed authenticity declaration.`,
+      detail: `Substantive AT1 + AT3 portfolio (${totalWrittenChars} chars) with signed authenticity declaration.`,
     });
   }
+
+  const promptsFilledCount = Object.values(
+    submission.verification.promptResponses,
+  ).filter((p) => p.trim().length >= 25).length;
 
   if (submission.verification.mode === 'live_call') {
     integritySignals.push({
-      label: 'Identity & oral verification',
-      status: submission.verification.bookedCallSlot ? 'pass' : 'warn',
+      label: 'AT4 oral / identity verification',
+      status:
+        submission.verification.bookedCallSlot && promptsFilledCount >= 2
+          ? 'pass'
+          : 'warn',
       detail: submission.verification.bookedCallSlot
-        ? `10-minute live assessor verification call booked: ${submission.verification.bookedCallSlot}.`
-        : 'Live verification call selected without a confirmed booking slot.',
+        ? `Live 10-min Q&A booked (${submission.verification.bookedCallSlot}) · ${promptsFilledCount}/3 defence notes prepared.`
+        : 'Live Q&A call selected without a confirmed slot.',
     });
   } else {
-    const transcript = (submission.verification.walkthrough?.transcript ?? [])
-      .map((l) => l.text)
-      .join(' ');
-    const keyIps = ['192.168.1.104', '203.0.113.88', '198.51.100.5'];
-    const ipsInReport = keyIps.filter((ip) => combinedReport.includes(ip));
-    const alignedIps = ipsInReport.filter((ip) => transcript.includes(ip));
-
-    if (alignedIps.length >= 2 && submission.authenticityDeclared) {
-      integritySignals.push({
-        label: 'Walkthrough & report alignment',
-        status: 'pass',
-        detail: `60s walkthrough matches written report across ${alignedIps.length}/3 confirmed threat source IPs (${alignedIps.join(', ')}).`,
-      });
-    } else if (ipsInReport.length === 0) {
-      integritySignals.push({
-        label: 'Walkthrough & report alignment',
-        status: 'fail',
-        detail:
-          'Written report does not cite any of the three confirmed threat IPs (192.168.1.104, 203.0.113.88, 198.51.100.5).',
-      });
-    } else {
-      integritySignals.push({
-        label: 'Walkthrough & report alignment',
-        status: 'warn',
-        detail: `Partial IP alignment (${ipsInReport.length}/3 threat IPs referenced). Review walkthrough before sign-off.`,
-      });
-    }
+    const hasWalkthrough = Boolean(submission.verification.walkthrough);
+    integritySignals.push({
+      label: 'AT4 walkthrough & defence notes',
+      status: hasWalkthrough && promptsFilledCount >= 2 ? 'pass' : 'warn',
+      detail: hasWalkthrough
+        ? `Walkthrough attached (${submission.verification.walkthrough?.fileName}) · ${promptsFilledCount}/3 defence notes prepared.`
+        : 'Missing walkthrough recording attachment.',
+    });
   }
 
-  const hasFailSignal = integritySignals.some((s) => s.status === 'fail');
-  const hasWarnSignal = integritySignals.some((s) => s.status === 'warn');
-  const integrityStatus: AssessorReviewAnalysis['integrityStatus'] =
-    hasFailSignal ? 'Flagged' : hasWarnSignal ? 'Review Advised' : 'Verified';
+  const hasFail = integritySignals.some((s) => s.status === 'fail');
+  const hasWarn = integritySignals.some((s) => s.status === 'warn');
+  const integrityStatus: AssessorReviewAnalysis['integrityStatus'] = hasFail
+    ? 'Flagged'
+    : hasWarn
+      ? 'Review Advised'
+      : 'Verified';
 
-  // 4. Map evidence across all 3 ICTCYS407 Elements
+  // 4. Map across ICTCYS407 Elements 1, 2, 3
   // Element 1: Gather threat data (PC 1.1 – 1.4)
   const e1Snippets: string[] = [
-    `Curriculum completion: ${submission.lessonsCompletedCount}/5 lessons (${submission.learningMinutes} mins logged).`,
-    `AT1 Written Knowledge: ${at1PassedCount}/${AT1_WRITTEN_QUESTIONS.length} questions met expected concepts.`,
+    `Curriculum progress: ${submission.sectionsCompletedCount}/${submission.totalSectionsCount} sections (${submission.learningMinutes} mins logged).`,
+    `AT1 Written Knowledge: ${at1PassedCount}/${AT1_QUESTIONS.length} questions satisfied technical criteria.`,
   ];
   const e1Gaps: string[] = [];
 
-  if (!submission.learningComplete) {
-    e1Gaps.push('Pre-assessment curriculum was not completed.');
+  if (at1Gaps.length > 0) {
+    e1Gaps.push(...at1Gaps.slice(0, 3));
   }
-  if (at1PassedCount < AT1_WRITTEN_QUESTIONS.length) {
-    e1Gaps.push(...at1Gaps.slice(0, 2));
-  }
-  const sourcesMentioned =
-    /nginx|waf|bastion|sshd|api-gw|edge-fw|dns|firewall|log/i.test(
-      combinedReport,
-    );
-  if (!sourcesMentioned) {
+  const scopeText = submission.triageReport.datasetScopeReliability;
+  if (
+    !/edge-rtr|fw-perim|waf-app|api-gw|bastion|dc-syd|wlc-syd|pol-sec-04|privacy/i.test(
+      scopeText,
+    )
+  ) {
     e1Gaps.push(
-      'AT3 Executive Summary does not identify the telemetry sources collected (PC 1.2, 1.4).',
+      'AT3 Section 1 does not document the multi-sensor equipment scope and organisational policy boundaries (PC 1.1, 1.2, 1.4).',
     );
   } else {
-    const scopeLine = extractMatchingSnippet(
-      submission.triageReport.executiveSummary || combinedReport,
-      /nginx|waf|bastion|api-gw|edge-fw|harbourline|ap-southeast-2/i,
+    const snip = extractLineSnippet(
+      scopeText,
+      /edge-rtr|fw-perim|pol-sec-04|45 correlated/i,
     );
-    if (scopeLine) e1Snippets.push(`AT3 scope: "${scopeLine}"`);
+    if (snip) e1Snippets.push(`AT3 scope excerpt: "${snip}"`);
   }
 
   const element1Eval: CriterionEvaluation = {
     key: 'element1',
-    title: 'Element 1: Gather threat data',
+    title: 'Element 1 — Gather threat data',
     pcCodes: 'PC 1.1, 1.2, 1.3, 1.4',
     status:
       e1Gaps.length === 0
         ? 'met'
-        : at1PassedCount >= 2 || sourcesMentioned
+        : at1PassedCount >= 5
           ? 'partial'
           : 'gap',
     evidenceSnippets: e1Snippets,
@@ -248,62 +256,43 @@ export function analyseSubmission(
 
   // Element 2: Analyse threat data (PC 2.1 – 2.4)
   const e2Snippets: string[] = [
-    `AT2 raw SIEM triage: ${foundGroups.length}/3 true threat groups identified; ${falsePositivesMisflagged.length} benign/false-positive event(s) misflagged.`,
+    `AT2 threat campaigns detected: ${campaignsDetected.length}/5 (minimum 3 discrepancies required; all 5 expected for complete triage).`,
+    `False positives cleared as Benign: ${falsePositivesClearedCount}; misflagged as Threat: ${falsePositivesMisflagged.length}.`,
   ];
   const e2Gaps: string[] = [];
 
-  if (verifiedChg4192InReportOrFlag) {
+  if (anomalyIdentified) {
     e2Snippets.push(
-      'Correctly verified 10.0.0.250 (EVT-010/024) as authorised CHG-4192 scanning rather than a breach.',
+      'Identified dc-syd-01 +192s clock-skew & duplicate Winlogbeat record_id=994812 reliability anomaly (PC 2.2).',
     );
   } else {
     e2Gaps.push(
-      'Did not verify internal scanner 10.0.0.250 against Change Ticket CHG-4192 (PC 2.3 false-positive check).',
+      'Missed dc-syd-01 +192s NTP clock-skew / duplicate record_id=994812 reliability anomaly in EVT-121/122 (PC 2.2).',
     );
   }
 
-  if (missedThreats.length > 0) {
-    e2Gaps.push(`Missed threat group(s) in AT2 SIEM: ${missedThreats.join('; ')}.`);
-  }
   if (falsePositivesMisflagged.length > 0) {
     e2Gaps.push(
-      `Misclassified benign/false-positive log(s) as threats: ${falsePositivesMisflagged.join('; ')}.`,
+      `Misflagged benign/authorised CAB events as threats: ${falsePositivesMisflagged.join(', ')} (PC 2.3).`,
     );
   }
-
-  const mentionsSqli =
-    /sql|union select|192\.168\.1\.104|evt-006|\/api\/v1\/login/i.test(
-      combinedReport,
-    );
-  const mentionsSsh =
-    /ssh|brute|203\.0\.113\.88|evt-014|evt-012|48 failed|port 22/i.test(
-      combinedReport,
-    );
-  const mentionsToken =
-    /token|bearer|svc_client_secret|198\.51\.100\.5|evt-021|18\.4|export/i.test(
-      combinedReport,
-    );
-
-  if (!mentionsSqli) {
-    e2Gaps.push('AT3 Threat Findings omits SQL injection on /api/v1/login (EVT-006).');
-  }
-  if (!mentionsSsh) {
-    e2Gaps.push('AT3 Threat Findings omits SSH brute force from 203.0.113.88 (EVT-014).');
-  }
-  if (!mentionsToken) {
+  if (falsePositivesClearedCount === 0 && !/chg-4812|chg-4805/i.test(combinedReport)) {
     e2Gaps.push(
-      'AT3 Threat Findings omits leaked Bearer token export from 198.51.100.5 (EVT-021).',
+      'No evidence of verifying authorised CAB tickets (CHG-4812 / CHG-4805 / CHG-4819) for false-positive exclusion (PC 2.3).',
     );
+  }
+  if (campaignsMissed.length > 0) {
+    e2Gaps.push(`Missed AT2 threat campaign(s): ${campaignsMissed.join('; ')} (PC 2.4).`);
   }
 
   const element2Eval: CriterionEvaluation = {
     key: 'element2',
-    title: 'Element 2: Analyse threat data',
+    title: 'Element 2 — Analyse threat data',
     pcCodes: 'PC 2.1, 2.2, 2.3, 2.4',
     status:
       e2Gaps.length === 0
         ? 'met'
-        : foundGroups.length >= 2 && e2Gaps.length <= 2
+        : campaignsDetected.length >= 3 && falsePositivesMisflagged.length <= 1
           ? 'partial'
           : 'gap',
     evidenceSnippets: e2Snippets,
@@ -311,73 +300,76 @@ export function analyseSubmission(
   };
 
   // Element 3: Interpret and finalise threat data (PC 3.1 – 3.5)
-  const mentionsRisk =
-    /risk|likelihood|impact|critical|p1|p2|high|exfiltrat|compromise/i.test(
-      combinedReport,
-    );
-  const mentionsSqliFix =
-    /parameter|prepared|waf|block mode|crs-942100|sanit|orm/i.test(reportLower);
-  const mentionsSshFix =
-    /passwordauthentication|permitrootlogin|key-only|ed25519|fail2ban|disable.*password|disable.*root|block.*203\.0\.113\.88/i.test(
-      reportLower,
-    );
-  const mentionsTokenFix =
-    /revok|rotat|cidr|allowlist|vpc|audit.*record|ndb|notifiable/i.test(
-      reportLower,
-    );
-  const mentionsDistribution =
-    /soc|engineer|infra|legal|privacy|management|distribut|lessons/i.test(
-      submission.triageReport.stakeholderDistribution.toLowerCase() ||
-        reportLower,
-    );
-
   const e3Snippets: string[] = [];
   const e3Gaps: string[] = [];
 
-  const riskLine = extractMatchingSnippet(
-    submission.triageReport.threatFindings || combinedReport,
+  const hasRiskMatrix =
+    /likelihood|impact|critical|p1|p2|major|availability|confidential/i.test(
+      submission.triageReport.discrepancyAnalysis,
+    );
+  const hasSqliFix =
+    /parameter|prepared|crs-942100|block/i.test(
+      submission.triageReport.remediationPlan.toLowerCase(),
+    );
+  const hasTokenFix =
+    /revok|rotat|cidr|allowlist|10\.20/i.test(
+      submission.triageReport.remediationPlan.toLowerCase(),
+    );
+  const hasWifiOrDdosFix =
+    /802\.11w|pmf|eap-tls|flowspec|syn_cookie|scrub|passwordauthentication/i.test(
+      submission.triageReport.remediationPlan.toLowerCase(),
+    );
+  const hasLessonsRule =
+    submission.triageReport.detectionRuleLessons.trim().length >= 40;
+  const hasDistributionAndNdb =
+    /soc|engineer|ops|exec|coo/i.test(
+      submission.triageReport.executiveBriefDistribution,
+    ) &&
+    /ndb|notifiable|privacy|legal|oaic/i.test(
+      submission.triageReport.executiveBriefDistribution || reportLower,
+    );
+
+  const riskSnip = extractLineSnippet(
+    submission.triageReport.discrepancyAnalysis,
     /p1|critical|likelihood|impact/i,
   );
-  if (riskLine) e3Snippets.push(`Risk rating: "${riskLine}"`);
+  if (riskSnip) e3Snippets.push(`Risk analysis: "${riskSnip}"`);
 
-  const remLine = extractMatchingSnippet(
-    submission.triageReport.containmentRemediation || combinedReport,
-    /revok|rotat|parameter|prepared|passwordauthentication|fail2ban/i,
+  const remSnip = extractLineSnippet(
+    submission.triageReport.remediationPlan,
+    /revok|parameter|802\.11w|flowspec|owner/i,
   );
-  if (remLine) e3Snippets.push(`Remediation: "${remLine}"`);
+  if (remSnip) e3Snippets.push(`Remediation plan: "${remSnip}"`);
 
-  if (!mentionsRisk) {
-    e3Gaps.push('Missing explicit risk likelihood/impact ratings (PC 3.2).');
-  }
-  if (!mentionsSqliFix) {
+  if (!hasRiskMatrix) {
     e3Gaps.push(
-      'Missing concrete remediation for SQL injection (e.g. parameterised queries, WAF block mode).',
+      'AT3 Section 2 lacks Likelihood × Impact ratings and business-function impact analysis (PC 3.2).',
     );
   }
-  if (!mentionsSshFix) {
+  if (!hasSqliFix || !hasTokenFix || !hasWifiOrDdosFix) {
     e3Gaps.push(
-      'Missing concrete remediation for SSH brute force (e.g. key-only auth, disable root/password login, fail2ban).',
+      'AT3 Section 3 remediation plan omits concrete engineering fixes across one or more confirmed vectors (SQLi parameterisation, token rotation/CIDR binding, 802.11w/EAP-TLS, or DDoS/SSH hardening) (PC 3.3).',
     );
   }
-  if (!mentionsTokenFix) {
+  if (!hasLessonsRule) {
     e3Gaps.push(
-      'Missing concrete remediation for leaked Bearer token (revoke & rotate secret, restrict VPC egress, audit exported records).',
+      'AT3 Section 4 lessons learnt / detection rule proposal is missing or too brief (PC 3.3).',
     );
   }
-  if (!mentionsDistribution) {
+  if (!hasDistributionAndNdb) {
     e3Gaps.push(
-      'AT3 Stakeholder Distribution does not specify recipients and NDB/lessons-learnt handover (PC 3.3, 3.5).',
+      'AT3 Section 5 executive summary & distribution omits technical/executive recipients or Privacy Officer NDB escalation (PC 3.1, 3.4, 3.5).',
     );
   }
 
   const element3Eval: CriterionEvaluation = {
     key: 'element3',
-    title: 'Element 3: Interpret and finalise threat data',
+    title: 'Element 3 — Interpret and finalise threat data',
     pcCodes: 'PC 3.1, 3.2, 3.3, 3.4, 3.5',
     status:
       e3Gaps.length === 0
         ? 'met'
-        : e3Gaps.length <= 2 && combinedReport.length >= 220
+        : e3Gaps.length <= 2 && combinedReport.length >= 250
           ? 'partial'
           : 'gap',
     evidenceSnippets: e3Snippets,
@@ -385,23 +377,23 @@ export function analyseSubmission(
   };
 
   const criteriaEvaluation = [element1Eval, element2Eval, element3Eval];
-  const allMet = criteriaEvaluation.every((c) => c.status === 'met');
+  const allElementsMet = criteriaEvaluation.every((c) => c.status === 'met');
 
   const recommendedOutcome: AssessorReviewAnalysis['recommendedOutcome'] =
-    allMet &&
-    at1PassedCount === AT1_WRITTEN_QUESTIONS.length &&
-    foundGroups.length === 3 &&
+    allElementsMet &&
+    at1PassedCount >= 9 &&
+    campaignsDetected.length === 5 &&
     falsePositivesMisflagged.length === 0 &&
-    !hasFailSignal
+    !hasFail
       ? 'Satisfactory'
       : 'Not Yet Satisfactory';
 
   const allGaps = criteriaEvaluation.flatMap((c) => c.gaps);
   const draftFeedback =
     recommendedOutcome === 'Satisfactory'
-      ? 'Solid work across AT1, AT2, and AT3. Your written answers cover privacy scrubbing, clock sync, change-register verification, and NDB escalation accurately. In the raw SIEM dataset you isolated all three real threats, confirmed 10.0.0.250 against CHG-4192 as a false positive, and separated immediate containment from permanent engineering fixes. Outcome: Satisfactory.'
-      : `Resubmission required before Satisfactory sign-off. Please address the following gaps:\n${allGaps
-          .slice(0, 5)
+      ? 'Comprehensive portfolio across AT1–AT4. Your 10 written responses demonstrate strong command of Australian privacy/NDB duties, multi-tier network sensors, SIEM/Suricata/YARA tooling, and troubleshooting. In the 45-event Portside SIEM workbench you isolated all five active threat campaigns (SQLi, SSH brute force, leaked bearer token export, UDP/SYN DDoS, and Alexandria dock Wi-Fi Evil Twin), caught the dc-syd-01 +192s clock-skew/duplicate anomaly, cleared CAB tickets CHG-4812/4805/4819 accurately, and delivered engineering-ready remediations. Recommended outcome: Satisfactory.'
+      : `Not Yet Satisfactory — Resubmission required on the following items:\n${allGaps
+          .slice(0, 6)
           .map((g, i) => `${i + 1}. ${g}`)
           .join('\n')}`;
 
@@ -411,12 +403,12 @@ export function analyseSubmission(
     integritySignals,
     criteriaEvaluation,
     at1PassedCount,
-    at1TotalCount: AT1_WRITTEN_QUESTIONS.length,
-    trueThreatGroupsFound: foundGroups.length,
-    trueThreatGroupsTotal: 3,
+    at1TotalCount: AT1_QUESTIONS.length,
+    campaignsDetected,
+    campaignsMissed,
     falsePositivesMisflagged,
-    missedThreats,
-    caughtChg4192FalsePositive: verifiedChg4192InReportOrFlag,
+    falsePositivesClearedCount,
+    anomalyIdentified,
     draftFeedback,
   };
 }

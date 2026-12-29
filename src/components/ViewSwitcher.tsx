@@ -20,10 +20,10 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
   const {
     state,
     setActiveView,
-    unlockAssessmentDemo,
-    prefillAssessmentDemo,
+    unlockAssessmentsDemo,
+    prefillFullPortfolioDemo,
   } = useAppState();
-  // Default collapsed so it never obscures page forms or buttons
+  // Collapsed by default so the app opens looking 100% standalone and clean
   const [expanded, setExpanded] = useState(false);
 
   if (!expanded) {
@@ -33,11 +33,14 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
           type="button"
           data-testid="switcher-expand-btn"
           onClick={() => setExpanded(true)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#2F3A4F] bg-[#161B24]/95 px-3 py-1.5 text-xs font-medium text-[#C5CEDE] backdrop-blur-sm transition-colors hover:border-[#465573] hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332]/95 px-3 py-1.5 text-xs font-medium text-[#CAD2E2] shadow-lg backdrop-blur-sm transition-colors hover:border-[#3E5272] hover:text-white"
         >
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[#6EA8DE]" strokeWidth={1.5} />
-          <span>Demo views</span>
-          <ChevronUp className="h-3 w-3 text-[#6E7B91]" strokeWidth={1.5} />
+          <SlidersHorizontal
+            className="h-3.5 w-3.5 text-[#9FEF00]"
+            strokeWidth={1.75}
+          />
+          <span>Preview Controls</span>
+          <ChevronUp className="h-3 w-3 text-[#6E7F9B]" strokeWidth={1.75} />
         </button>
       </div>
     );
@@ -46,7 +49,7 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
   return (
     <div
       data-testid="floating-view-switcher"
-      className="fixed right-3 bottom-3 z-40 max-w-[calc(100vw-24px)] rounded-md border border-[#2F3A4F] bg-[#141922]/98 p-2 shadow-xl backdrop-blur-sm sm:right-4 sm:bottom-4"
+      className="fixed right-3 bottom-3 z-40 max-w-[calc(100vw-24px)] rounded-md border border-[#2F405A] bg-[#141D2B]/98 p-2 shadow-2xl backdrop-blur-sm sm:right-4 sm:bottom-4"
     >
       <div className="flex flex-wrap items-center gap-1">
         {VIEWS.map((item) => {
@@ -57,10 +60,10 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
               type="button"
               data-testid={`nav-tab-${item.id}`}
               onClick={() => setActiveView(item.id)}
-              className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`whitespace-nowrap rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
                 isActive
-                  ? 'bg-[#2D6AA3] text-white'
-                  : 'text-[#9BA6B8] hover:bg-[#1E2534] hover:text-[#E6EAF0]'
+                  ? 'bg-[#9FEF00] text-[#0F172A]'
+                  : 'text-[#A4B1CD] hover:bg-[#1E2A3B] hover:text-white'
               }`}
             >
               {item.label}
@@ -68,36 +71,36 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
           );
         })}
 
-        <span className="mx-1 h-4 w-px bg-[#252D3D]" aria-hidden="true" />
+        <span className="mx-1 h-4 w-px bg-[#263348]" aria-hidden="true" />
 
         <button
           type="button"
           data-testid="demo-jump-assessment-btn"
-          onClick={unlockAssessmentDemo}
-          className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#9BA6B8] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+          onClick={unlockAssessmentsDemo}
+          className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#A4B1CD] transition-colors hover:bg-[#1E2A3B] hover:text-white"
         >
-          Jump to Assessment
+          Jump to Assessments
         </button>
 
         <button
           type="button"
           data-testid="demo-prefill-lab-btn"
-          onClick={prefillAssessmentDemo}
-          className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#9BA6B8] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+          onClick={prefillFullPortfolioDemo}
+          className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#A4B1CD] transition-colors hover:bg-[#1E2A3B] hover:text-white"
         >
-          Pre-fill Lab
+          Pre-fill Demo
         </button>
 
-        <span className="mx-1 h-4 w-px bg-[#252D3D]" aria-hidden="true" />
+        <span className="mx-1 h-4 w-px bg-[#263348]" aria-hidden="true" />
 
         <button
           type="button"
           data-testid="reset-demo-btn"
           onClick={onResetConfirm}
           title="Reset demo data"
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs text-[#9BA6B8] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-xs text-[#A4B1CD] transition-colors hover:bg-[#1E2A3B] hover:text-white"
         >
-          <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
+          <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
           Reset
         </button>
 
@@ -105,10 +108,10 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
           type="button"
           data-testid="switcher-hide-btn"
           onClick={() => setExpanded(false)}
-          aria-label="Hide demo controls"
-          className="rounded p-1 text-[#6E7B91] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+          aria-label="Hide preview controls"
+          className="rounded p-1 text-[#6E7F9B] transition-colors hover:bg-[#1E2A3B] hover:text-white"
         >
-          <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <X className="h-3.5 w-3.5" strokeWidth={1.75} />
         </button>
       </div>
     </div>

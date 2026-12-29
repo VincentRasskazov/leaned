@@ -27,32 +27,32 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="login-modal-title"
       data-testid="login-modal"
     >
-      <div className="w-full max-w-md rounded-lg border border-[#2A3346] bg-[#161B24] shadow-2xl">
-        <div className="flex items-start justify-between border-b border-[#252D3D] px-6 py-4">
+      <div className="w-full max-w-md rounded-lg border border-[#263348] bg-[#1A2332] shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[#263348] px-6 py-4">
           <div>
             <h2
               id="login-modal-title"
-              className="text-base font-semibold text-[#E6EAF0]"
+              className="text-base font-semibold text-[#F1F5F9]"
             >
               Sign in to Lean Education
             </h2>
-            <p className="mt-0.5 text-xs text-[#9BA6B8]">
-              Use portal credentials or open a preview account below.
+            <p className="mt-0.5 text-xs text-[#A4B1CD]">
+              Enter portal credentials or jump into a role workspace below.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign-in modal"
-            className="rounded p-1 text-[#6E7B91] transition-colors hover:bg-[#1E2534] hover:text-[#E6EAF0]"
+            className="rounded p-1 text-[#6E7F9B] transition-colors hover:bg-[#1E2A3B] hover:text-white"
           >
-            <X className="h-4 w-4" strokeWidth={1.5} />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
@@ -60,7 +60,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose }) => {
           <div>
             <label
               htmlFor="portal-email"
-              className="mb-1.5 block text-xs font-medium text-[#C5CEDE]"
+              className="mb-1.5 block text-xs font-medium text-[#CAD2E2]"
             >
               Email address
             </label>
@@ -70,14 +70,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose }) => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@organisation.com.au"
-              className="w-full rounded-md border border-[#2C3649] bg-[#0F1218] px-3 py-2 text-sm text-[#E6EAF0] placeholder-[#5B677D] focus:border-[#5B9BD5] focus:outline-none"
+              className="w-full rounded-md border border-[#263348] bg-[#111927] px-3 py-2 text-sm text-[#F1F5F9] placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="portal-password"
-              className="mb-1.5 block text-xs font-medium text-[#C5CEDE]"
+              className="mb-1.5 block text-xs font-medium text-[#CAD2E2]"
             >
               Password
             </label>
@@ -87,72 +87,78 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose }) => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter password"
-              className="w-full rounded-md border border-[#2C3649] bg-[#0F1218] px-3 py-2 text-sm text-[#E6EAF0] placeholder-[#5B677D] focus:border-[#5B9BD5] focus:outline-none"
+              className="w-full rounded-md border border-[#263348] bg-[#111927] px-3 py-2 text-sm text-[#F1F5F9] placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full rounded-md bg-[#2D6AA3] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#3577B5]"
+            className="w-full rounded-md bg-[#9FEF00] px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#B2F52C]"
           >
-            Continue
+            Sign in
           </button>
         </form>
 
-        <div className="rounded-b-lg border-t border-[#252D3D] bg-[#12161F] px-6 py-4">
-          <p className="mb-2.5 text-xs font-medium text-[#9BA6B8]">
-            Preview accounts
+        <div className="rounded-b-lg border-t border-[#263348] bg-[#141D2B] px-6 py-4">
+          <p className="mb-2.5 text-xs font-medium text-[#A4B1CD]">
+            Instant role preview
           </p>
-          <div className="divide-y divide-[#252D3D] rounded-md border border-[#252D3D] bg-[#161B24]">
+          <div className="divide-y divide-[#263348] rounded-md border border-[#263348] bg-[#1A2332]">
             <button
               type="button"
               data-testid="demo-login-student"
               onClick={() => handleRoleAccess('student')}
-              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#1C222E]"
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#1E2A3B]"
             >
               <div>
-                <div className="text-sm font-medium text-[#E6EAF0]">
+                <div className="text-sm font-medium text-[#F1F5F9]">
                   Lachlan Reid
                 </div>
-                <div className="text-xs text-[#9BA6B8]">
-                  Student · ICT50220
+                <div className="text-xs text-[#A4B1CD]">
+                  Student · ICT50220 Academy &amp; SIEM Lab
                 </div>
               </div>
-              <span className="text-xs font-medium text-[#6EA8DE]">Open</span>
+              <span className="font-mono text-xs font-semibold text-[#9FEF00]">
+                Enter →
+              </span>
             </button>
 
             <button
               type="button"
               data-testid="demo-login-trainer"
               onClick={() => handleRoleAccess('trainer')}
-              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#1C222E]"
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#1E2A3B]"
             >
               <div>
-                <div className="text-sm font-medium text-[#E6EAF0]">
+                <div className="text-sm font-medium text-[#F1F5F9]">
                   David Kowalski
                 </div>
-                <div className="text-xs text-[#9BA6B8]">
+                <div className="text-xs text-[#A4B1CD]">
                   Trainer / Assessor · TAE40122
                 </div>
               </div>
-              <span className="text-xs font-medium text-[#6EA8DE]">Open</span>
+              <span className="font-mono text-xs font-semibold text-[#9FEF00]">
+                Enter →
+              </span>
             </button>
 
             <button
               type="button"
               data-testid="demo-login-rto"
               onClick={() => handleRoleAccess('rto-admin')}
-              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#1C222E]"
+              className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-[#1E2A3B]"
             >
               <div>
-                <div className="text-sm font-medium text-[#E6EAF0]">
+                <div className="text-sm font-medium text-[#F1F5F9]">
                   Priya Nair
                 </div>
-                <div className="text-xs text-[#9BA6B8]">
-                  Partner RTO Compliance
+                <div className="text-xs text-[#A4B1CD]">
+                  Partner RTO Compliance &amp; Audit Hub
                 </div>
               </div>
-              <span className="text-xs font-medium text-[#6EA8DE]">Open</span>
+              <span className="font-mono text-xs font-semibold text-[#9FEF00]">
+                Enter →
+              </span>
             </button>
           </div>
         </div>

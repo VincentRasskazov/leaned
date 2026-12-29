@@ -6,35 +6,38 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { createInitialState, DEMO_USERS } from '../data/initialState';
+import { SAMPLE_AT1_ANSWERS } from '../data/assessments/at1Questions';
 import {
-  SAMPLE_AT1_ANSWERS,
+  SAMPLE_AT2_NOTES,
+  SAMPLE_AT2_TAGS,
   SAMPLE_AT3_REPORT,
+  SAMPLE_VERIFICATION_PROMPTS,
   SIMULATED_WALKTHROUGH_TRANSCRIPT,
-} from '../data/siemLogs';
-import { ICTCYS407_LESSONS } from '../data/vetData';
+} from '../data/assessments/at3AndAt4Data';
+import { ALL_SECTIONS } from '../data/curriculum';
+import { createInitialState, DEMO_USERS } from '../data/initialState';
 import type {
   AppState,
   AssessmentTaskTab,
   AssessorCriterionKey,
+  At1QuestionId,
   CriterionJudgment,
   EnquiryRecord,
-  FlagStatus,
+  EventTagStatus,
   StructuredTriageReport,
   StudentRosterRecord,
-  StudentSectionId,
   SubmissionRecord,
+  VerificationPrompts,
   ViewId,
   WalkthroughAttachment,
-  WrittenQuestion,
 } from '../types';
 import { analyseSubmission } from '../utils/markingAssistant';
 
-const STORAGE_KEY = 'lean_education_demo_state_v2';
+const STORAGE_KEY = 'lean_education_htb_state_v3';
 
-function formatAestTimestamp(date = new Date()): string {
+function formatAedtTimestamp(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())} AEST`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())} AEDT`;
 }
 
 function getHashView(): ViewId | null {
@@ -75,6 +78,10 @@ function loadInitialState(): AppState {
           ...fallback.studentWorkspace.triageReport,
           ...(parsed.studentWorkspace?.triageReport ?? {}),
         },
+        verificationPrompts: {
+          ...fallback.studentWorkspace.verificationPrompts,
+          ...(parsed.studentWorkspace?.verificationPrompts ?? {}),
+        },
         telemetry: {
           ...fallback.studentWorkspace.telemetry,
           ...(parsed.studentWorkspace?.telemetry ?? {}),
@@ -111,40 +118,53 @@ interface AppContextValue {
   loginAsDemoRole: (role: 'student' | 'trainer' | 'rto-admin') => void;
   loginWithForm: (email: string) => void;
   resetDemoData: () => void;
-  // Storefront actions
+  // Storefront
   enrolStudent: (input: EnrolStudentInput) => StudentRosterRecord;
   submitEnquiry: (input: SubmitEnquiryInput) => EnquiryRecord;
-  // Student curriculum & assessment actions
-  setStudentSection: (section: StudentSectionId) => void;
+  // Student Curriculum
+  openCurriculumSection: (sectionId: string) => void;
+  openAssessments: (tab?: AssessmentTaskTab) => void;
   setAssessmentTab: (tab: AssessmentTaskTab) => void;
-  answerLessonCheck: (checkId: string, optionIndex: number) => void;
-  unlockAssessmentDemo: () => void;
-  prefillAssessmentDemo: () => void;
+  answerSectionMcq: (challengeId: string, optionIndex: number, isCorrect: boolean) => void;
+  submitSectionFlag: (challengeId: string, rawInput: string, isCorrect: boolean) => void;
+  markSectionCompleteAndAdvance: (sectionId: string, nextSectionId?: string) => void;
+  unlockAssessmentsDemo: () => void;
+  prefillFullPortfolioDemo: () => void;
   tickStudentTimer: () => void;
+  // AT1
   updateAt1Answer: (
-    qId: WrittenQuestion['id'],
+    qId: At1QuestionId,
     text: string,
     meta?: { pastedChars?: number; typedDelta?: number },
   ) => void;
-  loadSampleAt1Answers: () => void;
-  setLogFlag: (logId: string, flag: FlagStatus) => void;
-  recordLogInspection: (logId: string) => void;
+  // AT2
+  setEventTag: (eventId: string, tag: EventTagStatus) => void;
+  setEventNote: (eventId: string, note: string) => void;
+  setScratchpadNotes: (notes: string) => void;
+  recordLogInspection: (eventId: string) => void;
   recordFilterUse: (filterTag: string) => void;
   recordSearchQuery: (query: string) => void;
-  markChangeRegisterChecked: () => void;
+  recordReferenceTabOpen: (tabName: string) => void;
+  recordDatasetExported: () => void;
+  // AT3
   updateTriageField: (
     field: keyof StructuredTriageReport,
     nextText: string,
     meta?: { pastedChars?: number; typedDelta?: number },
   ) => void;
-  loadSampleTriageResponse: () => void;
+  recordReportExported: () => void;
+  // AT4
   setVerificationMode: (mode: 'walkthrough' | 'live_call') => void;
   attachSimulatedWalkthrough: () => void;
   attachCustomWalkthrough: (fileName: string) => void;
   setBookedCallSlot: (slot: string) => void;
+  updateVerificationPrompt: (
+    key: keyof VerificationPrompts,
+    text: string,
+  ) => void;
   setAuthenticityDeclared: (declared: boolean) => void;
-  submitLabAssessment: () => SubmissionRecord;
-  // Trainer actions
+  submitPortfolio: () => SubmissionRecord;
+  // Trainer
   selectSubmission: (submissionId: string) => void;
   setHumanCriterionJudgment: (
     submissionId: string,
@@ -153,7 +173,7 @@ interface AppContextValue {
   ) => void;
   setAssessorFeedback: (submissionId: string, feedback: string) => void;
   signOffSubmission: (submissionId: string) => SubmissionRecord | null;
-  // RTO Admin actions
+  // RTO Admin
   issueCertificate: (studentId: string) => StudentRosterRecord | null;
   recordStarsSync: () => void;
 }
@@ -171,7 +191,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota limitations
     }
   }, [state]);
 
@@ -256,7 +276,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
-      // Ignore storage cleanup errors
+      // Ignore storage cleanup error
     }
     const fresh = createInitialState();
     setState(fresh);
@@ -294,7 +314,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         auditTrail: [
           {
             id: `AUD-${Date.now()}`,
-            timestamp: formatAestTimestamp(now),
+            timestamp: formatAedtTimestamp(now),
             actor: newRecord.name,
             role: 'Storefront Enrolment',
             action: 'Enrolment & USI Verification',
@@ -314,7 +334,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     const record: EnquiryRecord = {
       id: `ENQ-${Date.now()}`,
       ...input,
-      createdAt: formatAestTimestamp(now),
+      createdAt: formatAedtTimestamp(now),
     };
     setState((prev) => ({
       ...prev,
@@ -322,7 +342,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       auditTrail: [
         {
           id: `AUD-${Date.now()}`,
-          timestamp: formatAestTimestamp(now),
+          timestamp: formatAedtTimestamp(now),
           actor: input.name,
           role: 'Enquiry',
           action: 'Course Guide Requested',
@@ -334,16 +354,26 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     return record;
   }, []);
 
-  const setStudentSection = useCallback((section: StudentSectionId) => {
+  const openCurriculumSection = useCallback((sectionId: string) => {
+    setState((prev) => ({
+      ...prev,
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        activeMode: 'curriculum',
+        activeSectionId: sectionId,
+      },
+    }));
+  }, []);
+
+  const openAssessments = useCallback((tab?: AssessmentTaskTab) => {
     setState((prev) => {
-      if (section === 'assessment' && !prev.studentWorkspace.assessmentUnlocked) {
-        return prev;
-      }
+      if (!prev.studentWorkspace.assessmentUnlocked) return prev;
       return {
         ...prev,
         studentWorkspace: {
           ...prev.studentWorkspace,
-          activeSection: section,
+          activeMode: 'assessments',
+          activeAssessmentTab: tab ?? prev.studentWorkspace.activeAssessmentTab,
         },
       };
     });
@@ -354,34 +384,86 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       ...prev,
       studentWorkspace: {
         ...prev.studentWorkspace,
+        activeMode: 'assessments',
         activeAssessmentTab: tab,
       },
     }));
   }, []);
 
-  const answerLessonCheck = useCallback(
-    (checkId: string, optionIndex: number) => {
+  const answerSectionMcq = useCallback(
+    (challengeId: string, optionIndex: number, isCorrect: boolean) => {
       setState((prev) => {
-        const nextAnswers = {
-          ...prev.studentWorkspace.lessonCheckAnswers,
-          [checkId]: optionIndex,
-        };
-        const allLessonsPassed = ICTCYS407_LESSONS.every(
-          (lesson) => nextAnswers[lesson.check.id] === lesson.check.correctIndex,
-        );
+        const ws = prev.studentWorkspace;
+        const solved = isCorrect && !ws.challengeSolvedIds.includes(challengeId)
+          ? [...ws.challengeSolvedIds, challengeId]
+          : ws.challengeSolvedIds;
         return {
           ...prev,
           studentWorkspace: {
-            ...prev.studentWorkspace,
-            lessonCheckAnswers: nextAnswers,
-            assessmentUnlocked:
-              prev.studentWorkspace.assessmentUnlocked || allLessonsPassed,
+            ...ws,
+            mcqAnswers: { ...ws.mcqAnswers, [challengeId]: optionIndex },
+            challengeSolvedIds: solved,
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const submitSectionFlag = useCallback(
+    (challengeId: string, rawInput: string, isCorrect: boolean) => {
+      setState((prev) => {
+        const ws = prev.studentWorkspace;
+        const solved = isCorrect && !ws.challengeSolvedIds.includes(challengeId)
+          ? [...ws.challengeSolvedIds, challengeId]
+          : ws.challengeSolvedIds;
+        return {
+          ...prev,
+          studentWorkspace: {
+            ...ws,
+            flagInputs: { ...ws.flagInputs, [challengeId]: rawInput },
+            challengeSolvedIds: solved,
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const markSectionCompleteAndAdvance = useCallback(
+    (sectionId: string, nextSectionId?: string) => {
+      setState((prev) => {
+        const ws = prev.studentWorkspace;
+        const completed = ws.completedSectionIds.includes(sectionId)
+          ? ws.completedSectionIds
+          : [...ws.completedSectionIds, sectionId];
+        const allDone = completed.length >= ALL_SECTIONS.length;
+        const unlocked = ws.assessmentUnlocked || allDone;
+
+        if (nextSectionId) {
+          return {
+            ...prev,
+            studentWorkspace: {
+              ...ws,
+              completedSectionIds: completed,
+              assessmentUnlocked: unlocked,
+              activeMode: 'curriculum',
+              activeSectionId: nextSectionId,
+            },
+          };
+        }
+
+        return {
+          ...prev,
+          studentWorkspace: {
+            ...ws,
+            completedSectionIds: completed,
+            assessmentUnlocked: true,
+            activeMode: 'assessments',
+            activeAssessmentTab: 'at1',
             telemetry: {
-              ...prev.studentWorkspace.telemetry,
-              learningSeconds: Math.max(
-                prev.studentWorkspace.telemetry.learningSeconds,
-                allLessonsPassed ? 9600 : prev.studentWorkspace.telemetry.learningSeconds,
-              ),
+              ...ws.telemetry,
+              learningSeconds: Math.max(ws.telemetry.learningSeconds, 18000),
             },
           },
         };
@@ -390,88 +472,88 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     [],
   );
 
-  const unlockAssessmentDemo = useCallback(() => {
-    setState((prev) => {
-      const solvedChecks: Record<string, number> = {};
-      for (const lesson of ICTCYS407_LESSONS) {
-        solvedChecks[lesson.check.id] = lesson.check.correctIndex;
-      }
-      return {
-        ...prev,
-        activeView: 'student',
-        studentWorkspace: {
-          ...prev.studentWorkspace,
-          lessonCheckAnswers: solvedChecks,
-          assessmentUnlocked: true,
-          activeSection: 'assessment',
-          telemetry: {
-            ...prev.studentWorkspace.telemetry,
-            learningSeconds: Math.max(
-              prev.studentWorkspace.telemetry.learningSeconds,
-              9600,
-            ),
-          },
+  const unlockAssessmentsDemo = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      activeView: 'student',
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        completedSectionIds: ALL_SECTIONS.map((s) => s.id),
+        challengeSolvedIds: ALL_SECTIONS.map((s) => s.challenge.id),
+        assessmentUnlocked: true,
+        activeMode: 'assessments',
+        activeAssessmentTab: 'at2',
+        telemetry: {
+          ...prev.studentWorkspace.telemetry,
+          learningSeconds: Math.max(
+            prev.studentWorkspace.telemetry.learningSeconds,
+            19800,
+          ),
         },
-      };
-    });
+      },
+    }));
   }, []);
 
-  const prefillAssessmentDemo = useCallback(() => {
-    const timestamp = formatAestTimestamp();
-    setState((prev) => {
-      const solvedChecks: Record<string, number> = {};
-      for (const lesson of ICTCYS407_LESSONS) {
-        solvedChecks[lesson.check.id] = lesson.check.correctIndex;
-      }
-      return {
-        ...prev,
-        activeView: 'student',
-        studentWorkspace: {
-          ...prev.studentWorkspace,
-          lessonCheckAnswers: solvedChecks,
-          assessmentUnlocked: true,
-          activeSection: 'assessment',
-          activeAssessmentTab: 'at3',
-          at1Answers: { ...SAMPLE_AT1_ANSWERS },
-          flaggedLogs: {
-            'EVT-006': 'threat',
-            'EVT-014': 'threat',
-            'EVT-021': 'threat',
-            'EVT-010': 'benign',
-            'EVT-024': 'benign',
-            'EVT-001': 'benign',
-          },
-          triageReport: { ...SAMPLE_AT3_REPORT },
-          verificationMode: 'walkthrough',
-          walkthrough: {
-            fileName: 'walkthrough_ictcys407_triage.mp4',
-            durationLabel: '1:02',
-            attachedAt: timestamp,
-            isSimulated: true,
-            transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
-          },
-          authenticityDeclared: true,
-          telemetry: {
-            ...prev.studentWorkspace.telemetry,
-            learningSeconds: Math.max(
-              prev.studentWorkspace.telemetry.learningSeconds,
-              10800,
-            ),
-            labSeconds: Math.max(prev.studentWorkspace.telemetry.labSeconds, 2100),
-            filtersUsed: ['source:nginx-waf', 'source:api-gw'],
-            inspectedLogIds: ['EVT-006', 'EVT-010', 'EVT-014', 'EVT-021'],
-            checkedChangeRegister: true,
-            typedChars: 2400,
-          },
+  const prefillFullPortfolioDemo = useCallback(() => {
+    const timestamp = formatAedtTimestamp();
+    setState((prev) => ({
+      ...prev,
+      activeView: 'student',
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        completedSectionIds: ALL_SECTIONS.map((s) => s.id),
+        challengeSolvedIds: ALL_SECTIONS.map((s) => s.challenge.id),
+        assessmentUnlocked: true,
+        activeMode: 'assessments',
+        activeAssessmentTab: 'at4',
+        at1Answers: { ...SAMPLE_AT1_ANSWERS },
+        eventTags: { ...SAMPLE_AT2_TAGS },
+        eventNotes: { ...SAMPLE_AT2_NOTES },
+        triageReport: { ...SAMPLE_AT3_REPORT },
+        verificationMode: 'walkthrough',
+        walkthrough: {
+          fileName: 'lachlan_reid_ictcys407_walkthrough.mp4',
+          durationLabel: '2:14',
+          attachedAt: timestamp,
+          isSimulated: true,
+          transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
         },
-      };
-    });
+        verificationPrompts: { ...SAMPLE_VERIFICATION_PROMPTS },
+        authenticityDeclared: true,
+        telemetry: {
+          ...prev.studentWorkspace.telemetry,
+          learningSeconds: Math.max(
+            prev.studentWorkspace.telemetry.learningSeconds,
+            21600,
+          ),
+          labSeconds: Math.max(prev.studentWorkspace.telemetry.labSeconds, 3600),
+          filtersUsed: [
+            'device:waf-app-01',
+            'device:api-gw-01',
+            'device:wlc-syd-hq-01',
+            'device:edge-rtr-syd-01',
+          ],
+          inspectedLogIds: [
+            'EVT-109',
+            'EVT-112',
+            'EVT-117',
+            'EVT-121',
+            'EVT-124',
+            'EVT-131',
+            'EVT-138',
+          ],
+          referenceTabsOpened: ['network', 'changes', 'policies'],
+          datasetExported: true,
+          typedChars: 6150,
+        },
+      },
+    }));
   }, []);
 
   const tickStudentTimer = useCallback(() => {
     setState((prev) => {
       if (prev.activeView !== 'student') return prev;
-      const inAssessment = prev.studentWorkspace.activeSection === 'assessment';
+      const inAssessments = prev.studentWorkspace.activeMode === 'assessments';
       return {
         ...prev,
         studentWorkspace: {
@@ -480,10 +562,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
             ...prev.studentWorkspace.telemetry,
             learningSeconds:
               prev.studentWorkspace.telemetry.learningSeconds +
-              (inAssessment ? 0 : 1),
+              (inAssessments ? 0 : 1),
             labSeconds:
               prev.studentWorkspace.telemetry.labSeconds +
-              (inAssessment ? 1 : 0),
+              (inAssessments ? 1 : 0),
           },
         },
       };
@@ -492,7 +574,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateAt1Answer = useCallback(
     (
-      qId: WrittenQuestion['id'],
+      qId: At1QuestionId,
       text: string,
       meta?: { pastedChars?: number; typedDelta?: number },
     ) => {
@@ -504,10 +586,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           ...prev,
           studentWorkspace: {
             ...prev.studentWorkspace,
-            at1Answers: {
-              ...prev.studentWorkspace.at1Answers,
-              [qId]: text,
-            },
+            at1Answers: { ...prev.studentWorkspace.at1Answers, [qId]: text },
             telemetry: {
               ...tel,
               pasteEvents: tel.pasteEvents + (pastedChars > 0 ? 1 : 0),
@@ -521,44 +600,47 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     [],
   );
 
-  const loadSampleAt1Answers = useCallback(() => {
+  const setEventTag = useCallback((eventId: string, tag: EventTagStatus) => {
     setState((prev) => ({
       ...prev,
       studentWorkspace: {
         ...prev.studentWorkspace,
-        at1Answers: { ...SAMPLE_AT1_ANSWERS },
-        telemetry: {
-          ...prev.studentWorkspace.telemetry,
-          typedChars: Math.max(prev.studentWorkspace.telemetry.typedChars, 950),
-        },
+        eventTags: { ...prev.studentWorkspace.eventTags, [eventId]: tag },
       },
     }));
   }, []);
 
-  const setLogFlag = useCallback((logId: string, flag: FlagStatus) => {
+  const setEventNote = useCallback((eventId: string, note: string) => {
     setState((prev) => ({
       ...prev,
       studentWorkspace: {
         ...prev.studentWorkspace,
-        flaggedLogs: {
-          ...prev.studentWorkspace.flaggedLogs,
-          [logId]: flag,
-        },
+        eventNotes: { ...prev.studentWorkspace.eventNotes, [eventId]: note },
       },
     }));
   }, []);
 
-  const recordLogInspection = useCallback((logId: string) => {
+  const setScratchpadNotes = useCallback((notes: string) => {
+    setState((prev) => ({
+      ...prev,
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        scratchpadNotes: notes,
+      },
+    }));
+  }, []);
+
+  const recordLogInspection = useCallback((eventId: string) => {
     setState((prev) => {
       const existing = prev.studentWorkspace.telemetry.inspectedLogIds;
-      if (existing.includes(logId)) return prev;
+      if (existing.includes(eventId)) return prev;
       return {
         ...prev,
         studentWorkspace: {
           ...prev.studentWorkspace,
           telemetry: {
             ...prev.studentWorkspace.telemetry,
-            inspectedLogIds: [...existing, logId],
+            inspectedLogIds: [...existing, eventId],
           },
         },
       };
@@ -594,27 +676,41 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           ...prev.studentWorkspace,
           telemetry: {
             ...prev.studentWorkspace.telemetry,
-            searchQueries: [...existing.slice(-7), trimmed],
+            searchQueries: [...existing.slice(-9), trimmed],
           },
         },
       };
     });
   }, []);
 
-  const markChangeRegisterChecked = useCallback(() => {
+  const recordReferenceTabOpen = useCallback((tabName: string) => {
     setState((prev) => {
-      if (prev.studentWorkspace.telemetry.checkedChangeRegister) return prev;
+      const existing = prev.studentWorkspace.telemetry.referenceTabsOpened;
+      if (existing.includes(tabName)) return prev;
       return {
         ...prev,
         studentWorkspace: {
           ...prev.studentWorkspace,
           telemetry: {
             ...prev.studentWorkspace.telemetry,
-            checkedChangeRegister: true,
+            referenceTabsOpened: [...existing, tabName],
           },
         },
       };
     });
+  }, []);
+
+  const recordDatasetExported = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        telemetry: {
+          ...prev.studentWorkspace.telemetry,
+          datasetExported: true,
+        },
+      },
+    }));
   }, []);
 
   const updateTriageField = useCallback(
@@ -648,19 +744,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     [],
   );
 
-  const loadSampleTriageResponse = useCallback(() => {
+  const recordReportExported = useCallback(() => {
     setState((prev) => ({
       ...prev,
       studentWorkspace: {
         ...prev.studentWorkspace,
-        triageReport: { ...SAMPLE_AT3_REPORT },
         telemetry: {
           ...prev.studentWorkspace.telemetry,
-          typedChars: Math.max(
-            prev.studentWorkspace.telemetry.typedChars,
-            1800,
-          ),
-          labSeconds: Math.max(prev.studentWorkspace.telemetry.labSeconds, 1600),
+          reportExported: true,
         },
       },
     }));
@@ -678,9 +769,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const attachSimulatedWalkthrough = useCallback(() => {
     const attachment: WalkthroughAttachment = {
-      fileName: 'walkthrough_ictcys407_triage.mp4',
-      durationLabel: '1:02',
-      attachedAt: formatAestTimestamp(),
+      fileName: 'lachlan_reid_ictcys407_walkthrough.mp4',
+      durationLabel: '2:14',
+      attachedAt: formatAedtTimestamp(),
       isSimulated: true,
       transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
     };
@@ -697,8 +788,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
   const attachCustomWalkthrough = useCallback((fileName: string) => {
     const attachment: WalkthroughAttachment = {
       fileName,
-      durationLabel: '1:05',
-      attachedAt: formatAestTimestamp(),
+      durationLabel: '2:20',
+      attachedAt: formatAedtTimestamp(),
       isSimulated: false,
       transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
     };
@@ -723,6 +814,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   }, []);
 
+  const updateVerificationPrompt = useCallback(
+    (key: keyof VerificationPrompts, text: string) => {
+      setState((prev) => ({
+        ...prev,
+        studentWorkspace: {
+          ...prev.studentWorkspace,
+          verificationPrompts: {
+            ...prev.studentWorkspace.verificationPrompts,
+            [key]: text,
+          },
+        },
+      }));
+    },
+    [],
+  );
+
   const setAuthenticityDeclared = useCallback((declared: boolean) => {
     setState((prev) => ({
       ...prev,
@@ -733,20 +840,18 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   }, []);
 
-  const submitLabAssessment = useCallback((): SubmissionRecord => {
+  const submitPortfolio = useCallback((): SubmissionRecord => {
     const now = new Date();
-    const timestamp = formatAestTimestamp(now);
+    const timestamp = formatAedtTimestamp(now);
     const id = `SUB-${now.getFullYear()}-${String(now.getTime()).slice(-4)}`;
     const current = stateRef.current;
     const ws = current.studentWorkspace;
     const existingAttempts = current.submissions.filter(
       (s) => s.studentId === 'stu-lachlan',
     ).length;
-    const lessonsCompletedCount = ICTCYS407_LESSONS.filter(
-      (l) => ws.lessonCheckAnswers[l.check.id] === l.check.correctIndex,
-    ).length;
+    const totalSections = ALL_SECTIONS.length;
     const learningMinutes = Math.max(
-      160,
+      360,
       Math.round(ws.telemetry.learningSeconds / 60),
     );
 
@@ -760,38 +865,45 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       submittedAt: timestamp,
       attemptNumber: existingAttempts + 1,
       isNewLiveSubmission: true,
-      learningComplete: ws.assessmentUnlocked,
-      lessonsCompletedCount: Math.max(lessonsCompletedCount, ws.assessmentUnlocked ? 5 : 0),
+      sectionsCompletedCount: Math.max(
+        ws.completedSectionIds.length,
+        ws.assessmentUnlocked ? totalSections : 0,
+      ),
+      totalSectionsCount: totalSections,
       learningMinutes,
       at1Answers: { ...ws.at1Answers },
-      flaggedLogs: { ...ws.flaggedLogs },
+      eventTags: { ...ws.eventTags },
+      eventNotes: { ...ws.eventNotes },
       triageReport: { ...ws.triageReport },
       verification:
         ws.verificationMode === 'live_call'
           ? {
               mode: 'live_call',
               bookedCallSlot: ws.bookedCallSlot,
+              promptResponses: { ...ws.verificationPrompts },
             }
           : {
               mode: 'walkthrough',
               walkthrough: ws.walkthrough ?? {
-                fileName: 'walkthrough_ictcys407_triage.mp4',
-                durationLabel: '1:02',
+                fileName: 'lachlan_reid_ictcys407_walkthrough.mp4',
+                durationLabel: '2:14',
                 attachedAt: timestamp,
                 isSimulated: true,
                 transcript: SIMULATED_WALKTHROUGH_TRANSCRIPT,
               },
+              promptResponses: { ...ws.verificationPrompts },
             },
       authenticityDeclared: ws.authenticityDeclared,
       telemetry: {
         ...ws.telemetry,
-        labSeconds: Math.max(ws.telemetry.labSeconds, 900),
+        labSeconds: Math.max(ws.telemetry.labSeconds, 1200),
       },
       status: 'pending_review',
       humanJudgments: {
         element1: 'pending',
         element2: 'pending',
         element3: 'pending',
+        overall: 'pending',
       },
       assessorFeedback: '',
     };
@@ -802,7 +914,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           ? {
               ...student,
               learningHoursLogged: Number(
-                (student.learningHoursLogged + learningMinutes / 60).toFixed(1),
+                Math.max(48.0, student.learningHoursLogged + learningMinutes / 60).toFixed(1),
               ),
               assessmentStatus: 'Pending Review' as const,
               submissionId: submission.id,
@@ -825,8 +937,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
             timestamp,
             actor: 'Lachlan Reid',
             role: 'Student',
-            action: 'ICTCYS407 Assessment Submitted (AT1, AT2, AT3)',
-            detail: `Submitted attempt #${submission.attemptNumber} with AT1 written answers, AT2 raw SIEM triage, and AT3 structured report.`,
+            action: 'ICTCYS407 Portfolio Submitted (AT1–AT4)',
+            detail: `Submitted attempt #${submission.attemptNumber} (10 written answers, AT2 multi-source SIEM triage, AT3 report, AT4 verification).`,
           },
           ...prev.auditTrail,
         ],
@@ -883,21 +995,23 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       const current = stateRef.current;
       const target = current.submissions.find((s) => s.id === submissionId);
       if (!target) return null;
-      const { element1, element2, element3 } = target.humanJudgments;
+      const { element1, element2, element3, overall } = target.humanJudgments;
       if (
         element1 === 'pending' ||
         element2 === 'pending' ||
-        element3 === 'pending'
+        element3 === 'pending' ||
+        overall === 'pending'
       ) {
         return null;
       }
 
       const now = new Date();
-      const timestamp = formatAestTimestamp(now);
+      const timestamp = formatAedtTimestamp(now);
       const allSatisfactory =
         element1 === 'satisfactory' &&
         element2 === 'satisfactory' &&
-        element3 === 'satisfactory';
+        element3 === 'satisfactory' &&
+        overall === 'satisfactory';
       const finalStatus = allSatisfactory
         ? 'satisfactory'
         : 'not_yet_satisfactory';
@@ -967,7 +1081,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
               actor: `${assessorName} (${assessorCredential})`,
               role: 'Trainer / Assessor',
               action: 'Human Assessor Final Sign-Off',
-              detail: `Marked ${target.studentName} (${target.unitCode}) as ${allSatisfactory ? 'Satisfactory' : 'Not Yet Satisfactory'}${overrodeAssistDraft ? ' (overrode draft)' : ''}.`,
+              detail: `Marked ${target.studentName} (${target.unitCode}) as ${allSatisfactory ? 'Satisfactory' : 'Not Yet Satisfactory'}${overrodeAssistDraft ? ' (overrode pre-screen)' : ''}.`,
             },
             ...prev.auditTrail,
           ],
@@ -986,7 +1100,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!existing) return null;
 
       const now = new Date();
-      const timestamp = formatAestTimestamp(now);
+      const timestamp = formatAedtTimestamp(now);
       const certNum =
         existing.certNumber ??
         `AQF-${now.getFullYear()}-${String(now.getTime()).slice(-4)}`;
@@ -1022,7 +1136,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const recordStarsSync = useCallback(() => {
-    const timestamp = formatAestTimestamp();
+    const timestamp = formatAedtTimestamp();
     setState((prev) => ({
       ...prev,
       lastStarsSyncAt: timestamp,
@@ -1050,27 +1164,33 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         resetDemoData,
         enrolStudent,
         submitEnquiry,
-        setStudentSection,
+        openCurriculumSection,
+        openAssessments,
         setAssessmentTab,
-        answerLessonCheck,
-        unlockAssessmentDemo,
-        prefillAssessmentDemo,
+        answerSectionMcq,
+        submitSectionFlag,
+        markSectionCompleteAndAdvance,
+        unlockAssessmentsDemo,
+        prefillFullPortfolioDemo,
         tickStudentTimer,
         updateAt1Answer,
-        loadSampleAt1Answers,
-        setLogFlag,
+        setEventTag,
+        setEventNote,
+        setScratchpadNotes,
         recordLogInspection,
         recordFilterUse,
         recordSearchQuery,
-        markChangeRegisterChecked,
+        recordReferenceTabOpen,
+        recordDatasetExported,
         updateTriageField,
-        loadSampleTriageResponse,
+        recordReportExported,
         setVerificationMode,
         attachSimulatedWalkthrough,
         attachCustomWalkthrough,
         setBookedCallSlot,
+        updateVerificationPrompt,
         setAuthenticityDeclared,
-        submitLabAssessment,
+        submitPortfolio,
         selectSubmission,
         setHumanCriterionJudgment,
         setAssessorFeedback,

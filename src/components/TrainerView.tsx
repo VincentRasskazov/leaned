@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, Pause, Play } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
-import { RAW_SIEM_EVENTS } from '../data/siemLogs';
-import { AT1_WRITTEN_QUESTIONS } from '../data/vetData';
+import { AT1_QUESTIONS } from '../data/assessments/at1Questions';
+import { AT2_SIEM_EVENTS } from '../data/assessments/at2SiemDataset';
 import type { AssessorCriterionKey } from '../types';
 import { analyseSubmission } from '../utils/markingAssistant';
 
@@ -25,7 +25,9 @@ export const TrainerView: React.FC = () => {
     [selected],
   );
 
-  const [evidenceTab, setEvidenceTab] = useState<'at1' | 'at2' | 'at3'>('at2');
+  const [evidenceTab, setEvidenceTab] = useState<'at1' | 'at2' | 'at3' | 'at4'>(
+    'at2',
+  );
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [activeLineIdx, setActiveLineIdx] = useState(0);
   const [justSignedOffId, setJustSignedOffId] = useState<string | null>(null);
@@ -63,51 +65,53 @@ export const TrainerView: React.FC = () => {
 
   if (!selected || !analysis) {
     return (
-      <div className="p-12 text-center text-sm text-[#8793A8]">
+      <div className="p-12 text-center text-sm text-[#6E7F9B]">
         No submissions in queue.
       </div>
     );
   }
 
-  const allThreeJudged =
+  const allFourJudged =
     selected.humanJudgments.element1 !== 'pending' &&
     selected.humanJudgments.element2 !== 'pending' &&
-    selected.humanJudgments.element3 !== 'pending';
+    selected.humanJudgments.element3 !== 'pending' &&
+    selected.humanJudgments.overall !== 'pending';
 
   const handleFinalSignOff = () => {
-    if (!allThreeJudged) return;
+    if (!allFourJudged) return;
     const signed = signOffSubmission(selected.id);
     if (signed) {
       setJustSignedOffId(signed.id);
     }
   };
 
-  const flaggedEntries = Object.entries(selected.flaggedLogs)
-    .filter(([, status]) => status !== 'unreviewed')
-    .map(([logId, status]) => {
-      const row = RAW_SIEM_EVENTS.find((l) => l.id === logId);
-      return { logId, status, row };
+  const classifiedEvents = Object.entries(selected.eventTags)
+    .filter(([, tag]) => tag !== 'unreviewed')
+    .map(([eventId, tag]) => {
+      const row = AT2_SIEM_EVENTS.find((e) => e.id === eventId);
+      const note = selected.eventNotes[eventId];
+      return { eventId, tag, row, note };
     });
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#0F1218] text-[#E6EAF0] lg:flex">
-      {/* Slim 240px Queue Sidebar */}
-      <aside className="shrink-0 border-b border-[#252D3D] bg-[#141922] p-4 lg:w-60 lg:border-r lg:border-b-0">
-        <div className="px-2 pb-3 text-xs font-medium text-[#8793A8]">
-          Submissions ({state.submissions.length})
+    <div className="min-h-[calc(100vh-56px)] bg-[#111927] text-[#E2E8F0] lg:flex">
+      {/* Left Queue Sidebar */}
+      <aside className="shrink-0 border-b border-[#263348] bg-[#141D2B] p-4 lg:w-64 lg:border-r lg:border-b-0">
+        <div className="px-2 pb-3 font-mono text-xs font-semibold text-[#6E7F9B]">
+          ASSESSOR QUEUE ({state.submissions.length})
         </div>
 
-        <div className="space-y-1" data-testid="trainer-queue-list">
+        <div className="space-y-1.5" data-testid="trainer-queue-list">
           {state.submissions.map((sub) => {
             const isSelected = sub.id === selected.id;
             const dotClass =
               sub.status === 'satisfactory'
-                ? 'bg-[#4EA874]'
+                ? 'bg-[#9FEF00]'
                 : sub.status === 'not_yet_satisfactory'
-                  ? 'bg-[#D96B6B]'
+                  ? 'bg-[#FF5F5F]'
                   : sub.isNewLiveSubmission
-                    ? 'bg-[#5B9BD5]'
-                    : 'bg-[#D49B45]';
+                    ? 'bg-[#38BDF8]'
+                    : 'bg-[#FFAF00]';
 
             return (
               <button
@@ -115,23 +119,23 @@ export const TrainerView: React.FC = () => {
                 type="button"
                 data-testid={`queue-item-${sub.studentId}`}
                 onClick={() => selectSubmission(sub.id)}
-                className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left transition-colors ${
+                className={`flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left transition-colors ${
                   isSelected
-                    ? 'bg-[#1D2432] text-[#F0F3F8]'
-                    : 'text-[#9BA6B8] hover:bg-[#191F2B] hover:text-[#E6EAF0]'
+                    ? 'border-[#9FEF00]/50 bg-[#1E2A3B] text-white'
+                    : 'border-transparent bg-[#1A2332]/60 text-[#A4B1CD] hover:bg-[#1A2332] hover:text-white'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium">
                     {sub.studentName}
                   </div>
-                  <div className="font-mono text-[11px] text-[#6E7B91]">
-                    {sub.unitCode}
-                    {sub.isNewLiveSubmission ? ' · New' : ''}
+                  <div className="font-mono text-[11px] text-[#6E7F9B]">
+                    {sub.unitCode} · Att #{sub.attemptNumber}
+                    {sub.isNewLiveSubmission ? ' · NEW' : ''}
                   </div>
                 </div>
                 <span
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`}
+                  className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
                   aria-hidden="true"
                 />
               </button>
@@ -140,22 +144,22 @@ export const TrainerView: React.FC = () => {
         </div>
       </aside>
 
-      {/* Main Split Workspace (55% / 45%) */}
+      {/* Split Workspace */}
       <div className="min-w-0 flex-1">
         {justSignedOffId === selected.id && selected.signedOffAt && (
           <div
             data-testid="signoff-confirmation-banner"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-[#252D3D] bg-[#141922] px-6 py-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-[#263348] bg-[#1A2332] px-6 py-3 text-xs"
           >
-            <div className="flex items-center gap-2 text-[#D1D8E3]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4EA874]" />
+            <div className="flex items-center gap-2 text-[#E2E8F0]">
+              <span className="h-2 w-2 rounded-full bg-[#9FEF00]" />
               <span>
-                Signed off by {selected.signedOffBy} ({selected.assessorCredential}
-                ) as{' '}
-                <strong className="font-medium text-[#F0F3F8]">
+                Human sign-off recorded by {selected.signedOffBy} (
+                {selected.assessorCredential}) as{' '}
+                <strong className="font-mono text-[#9FEF00]">
                   {selected.status === 'satisfactory'
-                    ? 'Satisfactory'
-                    : 'Not yet satisfactory'}
+                    ? 'SATISFACTORY'
+                    : 'NOT YET SATISFACTORY'}
                 </strong>
                 .
               </span>
@@ -164,351 +168,387 @@ export const TrainerView: React.FC = () => {
               type="button"
               data-testid="go-to-rto-admin-btn"
               onClick={() => setActiveView('rto-admin')}
-              className="text-sm font-medium text-[#6EA8DE] hover:text-[#93C0EB]"
+              className="rounded bg-[#9FEF00] px-3 py-1 font-semibold text-[#0F172A] hover:bg-[#B2F52C]"
             >
-              Open RTO register
+              Open RTO Compliance Hub →
             </button>
           </div>
         )}
 
-        <div className="grid min-w-0 xl:grid-cols-[1.22fr_1fr]">
-          {/* Left Pane (55%): Submitted Student Evidence across AT1 / AT2 / AT3 */}
+        <div className="grid min-w-0 xl:grid-cols-[1.2fr_1fr]">
+          {/* LEFT PANE: Tabbed Portfolio Evidence (AT1 – AT4) */}
           <section
             data-testid="trainer-evidence-pane"
-            className="min-w-0 p-6 sm:p-8 xl:border-r xl:border-[#252D3D]"
+            className="min-w-0 p-6 sm:p-8 xl:border-r xl:border-[#263348]"
           >
-            <div className="border-b border-[#252D3D] pb-5">
-              <h1 className="text-xl font-semibold tracking-tight text-[#F0F3F8]">
-                {selected.studentName}
-              </h1>
-              <p className="mt-1 text-sm text-[#9BA6B8]">
-                {selected.courseCode} · {selected.unitCode} ·{' '}
-                {selected.lessonsCompletedCount}/5 lessons complete (
-                {selected.learningMinutes} mins logged) · Attempt #
-                {selected.attemptNumber}
-              </p>
-              <p className="mt-0.5 text-xs text-[#6E7B91]">
-                Submitted {selected.submittedAt} · Authenticity declaration
-                signed
+            <div className="border-b border-[#263348] pb-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="text-xl font-bold text-[#F1F5F9]">
+                  {selected.studentName}
+                </h1>
+                <span className="font-mono text-xs text-[#9FEF00]">
+                  {selected.sectionsCompletedCount}/
+                  {selected.totalSectionsCount} sections ·{' '}
+                  {selected.learningMinutes} mins study logged
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[#6E7F9B]">
+                {selected.courseCode} / {selected.unitCode} · Submitted{' '}
+                {selected.submittedAt} · Authenticity declaration signed
               </p>
 
-              {/* Evidence Part Tabs */}
-              <div className="mt-5 flex flex-wrap gap-5 text-xs">
-                <button
-                  type="button"
-                  data-testid="trainer-tab-at1"
-                  onClick={() => setEvidenceTab('at1')}
-                  className={`border-b-2 pb-2 font-medium transition-colors ${
-                    evidenceTab === 'at1'
-                      ? 'border-[#5B9BD5] text-[#F0F3F8]'
-                      : 'border-transparent text-[#8793A8] hover:text-[#E6EAF0]'
-                  }`}
-                >
-                  AT1 Written ({analysis.at1PassedCount}/
-                  {analysis.at1TotalCount})
-                </button>
-                <button
-                  type="button"
-                  data-testid="trainer-tab-at2"
-                  onClick={() => setEvidenceTab('at2')}
-                  className={`border-b-2 pb-2 font-medium transition-colors ${
-                    evidenceTab === 'at2'
-                      ? 'border-[#5B9BD5] text-[#F0F3F8]'
-                      : 'border-transparent text-[#8793A8] hover:text-[#E6EAF0]'
-                  }`}
-                >
-                  AT2 Raw SIEM ({analysis.trueThreatGroupsFound}/
-                  {analysis.trueThreatGroupsTotal} threats)
-                </button>
-                <button
-                  type="button"
-                  data-testid="trainer-tab-at3"
-                  onClick={() => setEvidenceTab('at3')}
-                  className={`border-b-2 pb-2 font-medium transition-colors ${
-                    evidenceTab === 'at3'
-                      ? 'border-[#5B9BD5] text-[#F0F3F8]'
-                      : 'border-transparent text-[#8793A8] hover:text-[#E6EAF0]'
-                  }`}
-                >
-                  AT3 Report &amp; Verification
-                </button>
+              {/* 4 Evidence Tabs */}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {(
+                  [
+                    [
+                      'at1',
+                      `AT1 Written (${analysis.at1PassedCount}/${analysis.at1TotalCount})`,
+                    ],
+                    [
+                      'at2',
+                      `AT2 SIEM (${analysis.campaignsDetected.length}/5 campaigns)`,
+                    ],
+                    ['at3', 'AT3 Report'],
+                    ['at4', 'AT4 Verification'],
+                  ] as const
+                ).map(([tabId, label]) => (
+                  <button
+                    key={tabId}
+                    type="button"
+                    data-testid={`trainer-tab-${tabId}`}
+                    onClick={() => setEvidenceTab(tabId)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      evidenceTab === tabId
+                        ? 'bg-[#9FEF00] text-[#0F172A]'
+                        : 'bg-[#1A2332] text-[#A4B1CD] hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
 
+            {/* Tab 1: AT1 10 Written Answers */}
             {evidenceTab === 'at1' && (
-              <div className="mt-6 space-y-5" data-testid="trainer-at1-pane">
-                {AT1_WRITTEN_QUESTIONS.map((q) => (
+              <div
+                data-testid="trainer-at1-pane"
+                className="mt-6 max-h-[700px] space-y-4 overflow-y-auto pr-1"
+              >
+                {AT1_QUESTIONS.map((q) => (
                   <div
                     key={q.id}
-                    className="border-b border-[#252D3D] pb-5 last:border-b-0"
+                    className="rounded-lg border border-[#263348] bg-[#1A2332] p-4"
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <h2 className="text-xs font-semibold text-[#E6EAF0]">
-                        {q.label}
-                      </h2>
-                      <span className="font-mono text-[11px] text-[#6E7B91]">
-                        {q.pcRef}
+                      <h3 className="text-xs font-semibold text-[#F1F5F9]">
+                        Q{q.number}. {q.title}
+                      </h3>
+                      <span className="font-mono text-[10px] text-[#6E7F9B]">
+                        {q.mapping}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#8793A8]">{q.prompt}</p>
-                    <div className="mt-2.5 rounded-md border border-[#252D3D] bg-[#141922] p-3 text-sm leading-relaxed text-[#D1D8E3]">
+                    <p className="mt-2.5 text-xs leading-relaxed whitespace-pre-wrap text-[#CAD2E2]">
                       {selected.at1Answers[q.id]?.trim() || (
-                        <span className="italic text-[#6E7B91]">
-                          No response entered.
+                        <span className="italic text-[#6E7F9B]">
+                          No response submitted.
                         </span>
                       )}
-                    </div>
+                    </p>
                   </div>
                 ))}
               </div>
             )}
 
+            {/* Tab 2: AT2 SIEM Precision & Campaign Breakdown */}
             {evidenceTab === 'at2' && (
-              <div className="mt-6 space-y-6" data-testid="trainer-at2-pane">
-                <div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-[#F0F3F8]">
-                      Raw SIEM triage flags
-                    </h2>
-                    <span className="text-xs text-[#8793A8]">
-                      Change Register:{' '}
-                      <strong className="font-mono text-[#E6EAF0]">
-                        {selected.telemetry.checkedChangeRegister
-                          ? 'Checked'
-                          : 'Not opened'}
-                      </strong>{' '}
-                      · CHG-4192 FP:{' '}
-                      <strong
-                        className={
-                          analysis.caughtChg4192FalsePositive
-                            ? 'text-[#4EA874]'
-                            : 'text-[#D49B45]'
-                        }
-                      >
-                        {analysis.caughtChg4192FalsePositive
-                          ? 'Verified'
-                          : 'Missed'}
-                      </strong>
-                    </span>
+              <div data-testid="trainer-at2-pane" className="mt-6 space-y-5">
+                <div className="grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-4">
+                  <div className="rounded border border-[#263348] bg-[#1A2332] p-3">
+                    <div className="text-[10px] text-[#6E7F9B]">CAMPAIGNS</div>
+                    <div className="mt-0.5 text-sm font-bold text-[#9FEF00]">
+                      {analysis.campaignsDetected.length} / 5
+                    </div>
                   </div>
+                  <div className="rounded border border-[#263348] bg-[#1A2332] p-3">
+                    <div className="text-[10px] text-[#6E7F9B]">
+                      FPs CLEARED
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-[#38BDF8]">
+                      {analysis.falsePositivesClearedCount}
+                    </div>
+                  </div>
+                  <div className="rounded border border-[#263348] bg-[#1A2332] p-3">
+                    <div className="text-[10px] text-[#6E7F9B]">
+                      CLOCK SKEW GAP
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-[#FFAF00]">
+                      {analysis.anomalyIdentified ? 'Caught' : 'Missed'}
+                    </div>
+                  </div>
+                  <div className="rounded border border-[#263348] bg-[#1A2332] p-3">
+                    <div className="text-[10px] text-[#6E7F9B]">
+                      CSV EXPORTED
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-white">
+                      {selected.telemetry.datasetExported ? 'Yes' : 'No'}
+                    </div>
+                  </div>
+                </div>
 
-                  <ul className="mt-3 divide-y divide-[#252D3D] border-t border-[#252D3D]">
-                    {flaggedEntries.map(({ logId, status, row }) => {
+                <div className="max-h-[500px] overflow-y-auto rounded-lg border border-[#263348] bg-[#141D2B]">
+                  <ul className="divide-y divide-[#263348]">
+                    {classifiedEvents.map(({ eventId, tag, row, note }) => {
                       const isTrueThreat = row?.groundTruth === 'threat';
-                      const isCorrectThreat =
-                        status === 'threat' && isTrueThreat;
-                      const isMisflaggedThreat =
-                        status === 'threat' && !isTrueThreat;
-                      const isCorrectBenign =
-                        status === 'benign' && !isTrueThreat;
+                      const isMisflagged = tag === 'threat' && !isTrueThreat;
+                      const badgeText =
+                        tag === 'threat' && isTrueThreat
+                          ? 'True Threat'
+                          : isMisflagged
+                            ? row?.relatedTicket
+                              ? `Misflagged CAB (${row.relatedTicket})`
+                              : 'Misflagged Benign'
+                            : tag === 'benign'
+                              ? 'Verified FP'
+                              : 'Reliability Gap';
 
-                      const dotColor = isCorrectThreat
-                        ? 'bg-[#4EA874]'
-                        : isMisflaggedThreat
-                          ? 'bg-[#D96B6B]'
-                          : isCorrectBenign
-                            ? 'bg-[#6E7B91]'
-                            : 'bg-[#D49B45]';
-
-                      const label = isCorrectThreat
-                        ? 'True threat'
-                        : isMisflaggedThreat
-                          ? row?.relatedChangeTicket
-                            ? `False positive (${row.relatedChangeTicket})`
-                            : 'False positive misflagged'
-                          : isCorrectBenign
-                            ? 'Benign verified'
-                            : 'Missed threat';
+                      const dotCol =
+                        tag === 'threat' && isTrueThreat
+                          ? 'bg-[#9FEF00]'
+                          : isMisflagged
+                            ? 'bg-[#FF5F5F]'
+                            : tag === 'benign'
+                              ? 'bg-[#38BDF8]'
+                              : 'bg-[#FFAF00]';
 
                       return (
                         <li
-                          key={logId}
-                          className="flex items-start justify-between gap-4 py-3 text-sm"
+                          key={eventId}
+                          className="flex items-start justify-between gap-4 px-4 py-3 text-xs"
                         >
-                          <div className="min-w-0 flex-1 leading-snug">
-                            <span className="font-mono text-xs font-medium text-[#E6EAF0]">
-                              {logId}
-                            </span>
-                            <span className="mx-2 font-mono text-xs text-[#6E7B91]">
-                              {row?.srcIp}
-                            </span>
-                            <span className="font-mono text-xs text-[#9BA6B8]">
+                          <div className="min-w-0 flex-1">
+                            <div className="font-mono text-[#F1F5F9]">
+                              {eventId} · {row?.device} · {row?.srcIp}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[11px] text-[#6E7F9B]">
                               {row?.excerpt}
-                            </span>
+                            </div>
+                            {note && (
+                              <div className="mt-1 text-[#A4B1CD]">
+                                Analyst note: {note}
+                              </div>
+                            )}
                           </div>
-                          <span className="inline-flex shrink-0 items-center gap-1.5 pt-0.5 text-xs text-[#C5CEDE]">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-[#CAD2E2]">
                             <span
-                              className={`h-1.5 w-1.5 rounded-full ${dotColor}`}
+                              className={`h-1.5 w-1.5 rounded-full ${dotCol}`}
                             />
-                            {label}
+                            {badgeText}
                           </span>
                         </li>
                       );
                     })}
                   </ul>
-
-                  {analysis.missedThreats.length > 0 && (
-                    <p className="mt-3 text-xs text-[#D96B6B]">
-                      Unflagged threat group(s):{' '}
-                      {analysis.missedThreats.join('; ')}
-                    </p>
-                  )}
                 </div>
               </div>
             )}
 
+            {/* Tab 3: AT3 Report */}
             {evidenceTab === 'at3' && (
-              <div className="mt-6 space-y-6" data-testid="trainer-at3-pane">
-                <div className="space-y-4">
-                  {(
+              <div
+                data-testid="trainer-at3-pane"
+                className="mt-6 max-h-[680px] space-y-4 overflow-y-auto pr-1"
+              >
+                {(
+                  [
                     [
-                      ['Executive summary', selected.triageReport.executiveSummary],
-                      [
-                        'Threat findings & risk ratings',
-                        selected.triageReport.threatFindings,
-                      ],
-                      [
-                        'Immediate containment & long-term remediation',
-                        selected.triageReport.containmentRemediation,
-                      ],
-                      [
-                        'Stakeholder distribution & lessons learnt',
-                        selected.triageReport.stakeholderDistribution,
-                      ],
-                    ] as const
-                  ).map(([title, body]) => (
-                    <div key={title}>
-                      <h3 className="text-xs font-semibold text-[#E6EAF0]">
-                        {title}
-                      </h3>
-                      <div className="mt-1.5 rounded-md border border-[#252D3D] bg-[#141922] p-3 text-xs leading-relaxed whitespace-pre-wrap text-[#D1D8E3]">
-                        {body?.trim() || (
-                          <span className="italic text-[#6E7B91]">
-                            Left blank.
-                          </span>
+                      '1. Dataset Scope & Reliability Audit',
+                      selected.triageReport.datasetScopeReliability,
+                    ],
+                    [
+                      '2. Discrepancy Breakdown & 5×5 Business Risk',
+                      selected.triageReport.discrepancyAnalysis,
+                    ],
+                    [
+                      '3. Containment, Root-Cause Fixes & Verification',
+                      selected.triageReport.remediationPlan,
+                    ],
+                    [
+                      '4. Lessons Learnt & Detection Rules',
+                      selected.triageReport.detectionRuleLessons,
+                    ],
+                    [
+                      '5. Executive Summary & Stakeholder Distribution',
+                      selected.triageReport.executiveBriefDistribution,
+                    ],
+                  ] as const
+                ).map(([heading, content]) => (
+                  <div
+                    key={heading}
+                    className="rounded-lg border border-[#263348] bg-[#1A2332] p-4"
+                  >
+                    <h3 className="text-xs font-semibold text-[#9FEF00]">
+                      {heading}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed whitespace-pre-wrap text-[#CAD2E2]">
+                      {content?.trim() || (
+                        <span className="italic text-[#6E7F9B]">
+                          Not provided.
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Tab 4: AT4 Verification */}
+            {evidenceTab === 'at4' && (
+              <div data-testid="trainer-at4-pane" className="mt-6 space-y-5">
+                {selected.verification.mode === 'live_call' ? (
+                  <div className="flex items-center gap-2.5 rounded-lg border border-[#263348] bg-[#1A2332] p-4 text-xs text-[#E2E8F0]">
+                    <Calendar
+                      className="h-4 w-4 text-[#38BDF8]"
+                      strokeWidth={1.75}
+                    />
+                    <span>
+                      10-minute live assessor verification call booked:{' '}
+                      <strong className="text-white">
+                        {selected.verification.bookedCallSlot}
+                      </strong>
+                    </span>
+                  </div>
+                ) : (
+                  selected.verification.walkthrough && (
+                    <div className="rounded-lg border border-[#263348] bg-[#1A2332] p-4">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-mono text-[#F1F5F9]">
+                          {selected.verification.walkthrough.fileName} (
+                          {selected.verification.walkthrough.durationLabel})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setIsPlayingVideo((p) => !p)}
+                          className="inline-flex items-center gap-1 font-mono text-[#9FEF00]"
+                        >
+                          {isPlayingVideo ? (
+                            <>
+                              <Pause className="h-3.5 w-3.5" strokeWidth={2} />
+                              Pause
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3.5 w-3.5" strokeWidth={2} />
+                              Play
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <div className="mt-3 space-y-1 text-xs text-[#A4B1CD]">
+                        {selected.verification.walkthrough.transcript.map(
+                          (line, idx) => (
+                            <button
+                              key={line.timestamp}
+                              type="button"
+                              onClick={() => setActiveLineIdx(idx)}
+                              className={`flex w-full items-start gap-2.5 rounded px-2 py-1 text-left ${
+                                activeLineIdx === idx
+                                  ? 'bg-[#141D2B] text-white'
+                                  : 'hover:text-white'
+                              }`}
+                            >
+                              <span className="shrink-0 font-mono text-[11px] text-[#9FEF00]">
+                                {line.timestamp}
+                              </span>
+                              <span>{line.text}</span>
+                            </button>
+                          ),
                         )}
                       </div>
                     </div>
-                  ))}
-                </div>
+                  )
+                )}
 
-                {/* Verification Evidence (Walkthrough or Live Call) */}
-                <div className="border-t border-[#252D3D] pt-5">
-                  <h3 className="text-xs font-semibold text-[#E6EAF0]">
-                    Identity &amp; oral verification
+                <div className="space-y-3 rounded-lg border border-[#263348] bg-[#1A2332] p-4">
+                  <h3 className="text-xs font-semibold text-[#F1F5F9]">
+                    Student Verbal Defence Preparation Notes
                   </h3>
-
-                  {selected.verification.mode === 'live_call' ? (
-                    <div className="mt-2.5 flex items-center gap-2 rounded-md border border-[#252D3D] bg-[#141922] px-3.5 py-3 text-xs text-[#D1D8E3]">
-                      <Calendar
-                        className="h-4 w-4 text-[#6EA8DE]"
-                        strokeWidth={1.5}
-                      />
-                      <span>
-                        10-minute live assessor verification call booked:{' '}
-                        <strong className="font-medium text-[#F0F3F8]">
-                          {selected.verification.bookedCallSlot}
-                        </strong>
-                      </span>
-                    </div>
-                  ) : (
-                    selected.verification.walkthrough && (
-                      <div className="mt-2.5 rounded-md border border-[#252D3D] bg-[#141922] p-3.5">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono text-[#E6EAF0]">
-                            {selected.verification.walkthrough.fileName} (
-                            {selected.verification.walkthrough.durationLabel})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setIsPlayingVideo((p) => !p)}
-                            className="inline-flex items-center gap-1 font-medium text-[#6EA8DE] hover:text-[#93C0EB]"
-                          >
-                            {isPlayingVideo ? (
-                              <>
-                                <Pause className="h-3 w-3" strokeWidth={1.75} />
-                                Pause
-                              </>
-                            ) : (
-                              <>
-                                <Play className="h-3 w-3" strokeWidth={1.75} />
-                                Play preview
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <div className="mt-3 space-y-1">
-                          {selected.verification.walkthrough.transcript.map(
-                            (line, idx) => (
-                              <button
-                                key={line.timestamp}
-                                type="button"
-                                onClick={() => setActiveLineIdx(idx)}
-                                className={`flex w-full items-start gap-2.5 rounded px-2 py-1 text-left text-xs ${
-                                  activeLineIdx === idx
-                                    ? 'bg-[#1D2432] text-[#F0F3F8]'
-                                    : 'text-[#9BA6B8] hover:bg-[#191F2B]'
-                                }`}
-                              >
-                                <span className="shrink-0 font-mono text-[11px] text-[#6E7B91]">
-                                  {line.timestamp}
-                                </span>
-                                <span className="leading-relaxed">
-                                  {line.text}
-                                </span>
-                              </button>
-                            ),
-                          )}
-                        </div>
+                  {(
+                    [
+                      [
+                        'False-Positive Proof',
+                        selected.verification.promptResponses
+                          .prompt1FalsePositive,
+                      ],
+                      [
+                        '0–30m Priority Sequencing',
+                        selected.verification.promptResponses
+                          .prompt2PriorityContainment,
+                      ],
+                      [
+                        'Clock-Skew & Evidentiary Integrity',
+                        selected.verification.promptResponses
+                          .prompt3ChainOfCustody,
+                      ],
+                    ] as const
+                  ).map(([label, val]) => (
+                    <div
+                      key={label}
+                      className="rounded border border-[#263348] bg-[#111927] p-3 text-xs"
+                    >
+                      <div className="font-mono text-[10px] text-[#6E7F9B]">
+                        {label}
                       </div>
-                    )
-                  )}
+                      <div className="mt-1 text-[#CAD2E2]">
+                        {val?.trim() || 'No note entered.'}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
           </section>
 
-          {/* Right Pane (45%): Review Notes (Draft) + Manual Human Controls */}
+          {/* RIGHT PANE: Deterministic Pre-Screen & Manual Human Sign-Off */}
           <section
             data-testid="trainer-assist-pane"
             className="min-w-0 p-6 sm:p-8"
           >
-            <div className="rounded-md border border-[#252D3D] bg-[#141922] p-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold text-[#F0F3F8]">
-                  Review notes (draft)
+            <div className="rounded-lg border border-[#263348] bg-[#1A2332] p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-sm font-semibold text-[#F1F5F9]">
+                  Pre-Screen Review Assistant (Draft)
                 </h2>
                 <span
                   data-testid="assist-recommendation-badge"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E6EAF0]"
+                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-white"
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
+                    className={`h-2 w-2 rounded-full ${
                       analysis.recommendedOutcome === 'Satisfactory'
-                        ? 'bg-[#4EA874]'
-                        : 'bg-[#D49B45]'
+                        ? 'bg-[#9FEF00]'
+                        : 'bg-[#FFAF00]'
                     }`}
                   />
                   Draft: {analysis.recommendedOutcome}
                 </span>
               </div>
 
-              <div className="mt-3 space-y-1.5 border-t border-[#252D3D] pt-3 text-xs text-[#9BA6B8]">
+              <div className="mt-3 space-y-1.5 border-t border-[#263348] pt-3 text-xs text-[#A4B1CD]">
                 {analysis.integritySignals.map((sig) => (
                   <div key={sig.label} className="flex items-start gap-2">
                     <span
                       className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
                         sig.status === 'pass'
-                          ? 'bg-[#4EA874]'
+                          ? 'bg-[#9FEF00]'
                           : sig.status === 'warn'
-                            ? 'bg-[#D49B45]'
-                            : 'bg-[#D96B6B]'
+                            ? 'bg-[#FFAF00]'
+                            : 'bg-[#FF5F5F]'
                       }`}
                     />
                     <span>
-                      <strong className="font-medium text-[#D1D8E3]">
-                        {sig.label}:
-                      </strong>{' '}
+                      <strong className="text-[#E2E8F0]">{sig.label}:</strong>{' '}
                       {sig.detail}
                     </span>
                   </div>
@@ -516,8 +556,8 @@ export const TrainerView: React.FC = () => {
               </div>
             </div>
 
-            {/* 3 ICTCYS407 Elements + Manual Human Toggles */}
-            <div className="mt-6 divide-y divide-[#252D3D] border-t border-[#252D3D]">
+            {/* Element 1, Element 2, Element 3 + Overall Competency Toggles */}
+            <div className="mt-6 divide-y divide-[#263348] border-t border-[#263348]">
               {analysis.criteriaEvaluation.map((crit) => {
                 const key: AssessorCriterionKey = crit.key;
                 const humanVal = selected.humanJudgments[key];
@@ -526,28 +566,24 @@ export const TrainerView: React.FC = () => {
                   <div
                     key={crit.key}
                     data-testid={`criterion-card-${crit.key}`}
-                    className="py-5"
+                    className="py-4"
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <div>
-                        <div className="text-sm font-medium text-[#F0F3F8]">
+                        <div className="text-sm font-semibold text-[#F1F5F9]">
                           {crit.title}
                         </div>
-                        <div className="font-mono text-[11px] text-[#6E7B91]">
+                        <div className="font-mono text-[11px] text-[#6E7F9B]">
                           {crit.pcCodes}
                         </div>
                       </div>
-                      <span className="text-xs text-[#8793A8]">
-                        {crit.status === 'met'
-                          ? 'Evidence matched'
-                          : crit.status === 'partial'
-                            ? 'Partial evidence'
-                            : 'Gap detected'}
+                      <span className="font-mono text-[11px] text-[#A4B1CD]">
+                        {crit.status.toUpperCase()}
                       </span>
                     </div>
 
                     {crit.evidenceSnippets.length > 0 && (
-                      <ul className="mt-2 space-y-1 text-xs leading-relaxed text-[#9BA6B8]">
+                      <ul className="mt-2 space-y-1 text-xs text-[#A4B1CD]">
                         {crit.evidenceSnippets.map((snip, i) => (
                           <li key={i}>{snip}</li>
                         ))}
@@ -555,14 +591,14 @@ export const TrainerView: React.FC = () => {
                     )}
 
                     {crit.gaps.length > 0 && (
-                      <ul className="mt-2 space-y-1 text-xs leading-relaxed text-[#D49B45]">
+                      <ul className="mt-2 space-y-1 text-xs text-[#FFAF00]">
                         {crit.gaps.map((gap, i) => (
                           <li key={i}>• {gap}</li>
                         ))}
                       </ul>
                     )}
 
-                    <div className="mt-3 inline-flex w-full rounded-md bg-[#141922] p-0.5 border border-[#252D3D]">
+                    <div className="mt-3 inline-flex w-full rounded-md border border-[#263348] bg-[#141D2B] p-0.5">
                       <button
                         type="button"
                         data-testid={`judge-${crit.key}-sat`}
@@ -573,10 +609,10 @@ export const TrainerView: React.FC = () => {
                             'satisfactory',
                           )
                         }
-                        className={`flex-1 rounded py-1.5 text-xs font-medium transition-colors ${
+                        className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors ${
                           humanVal === 'satisfactory'
-                            ? 'bg-[#1D2D26] text-[#4EA874]'
-                            : 'text-[#8793A8] hover:text-[#E6EAF0]'
+                            ? 'bg-[#9FEF00] text-[#0F172A]'
+                            : 'text-[#A4B1CD] hover:text-white'
                         }`}
                       >
                         Satisfactory
@@ -591,10 +627,10 @@ export const TrainerView: React.FC = () => {
                             'not_yet_satisfactory',
                           )
                         }
-                        className={`flex-1 rounded py-1.5 text-xs font-medium transition-colors ${
+                        className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors ${
                           humanVal === 'not_yet_satisfactory'
-                            ? 'bg-[#2E1E22] text-[#D96B6B]'
-                            : 'text-[#8793A8] hover:text-[#E6EAF0]'
+                            ? 'bg-[#FF5F5F] text-white'
+                            : 'text-[#A4B1CD] hover:text-white'
                         }`}
                       >
                         Not yet satisfactory
@@ -603,16 +639,65 @@ export const TrainerView: React.FC = () => {
                   </div>
                 );
               })}
+
+              {/* Overall Unit Competency Decision */}
+              <div className="py-4" data-testid="criterion-card-overall">
+                <div className="text-sm font-semibold text-[#F1F5F9]">
+                  Overall Unit Competency — ICTCYS407
+                </div>
+                <p className="text-xs text-[#6E7F9B]">
+                  Final human TAE40122 determination across Elements 1–3, PE &amp;
+                  KE
+                </p>
+                <div className="mt-3 inline-flex w-full rounded-md border border-[#263348] bg-[#141D2B] p-0.5">
+                  <button
+                    type="button"
+                    data-testid="judge-overall-sat"
+                    onClick={() =>
+                      setHumanCriterionJudgment(
+                        selected.id,
+                        'overall',
+                        'satisfactory',
+                      )
+                    }
+                    className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors ${
+                      selected.humanJudgments.overall === 'satisfactory'
+                        ? 'bg-[#9FEF00] text-[#0F172A]'
+                        : 'text-[#A4B1CD] hover:text-white'
+                    }`}
+                  >
+                    Competent / Satisfactory
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="judge-overall-nys"
+                    onClick={() =>
+                      setHumanCriterionJudgment(
+                        selected.id,
+                        'overall',
+                        'not_yet_satisfactory',
+                      )
+                    }
+                    className={`flex-1 rounded py-1.5 text-xs font-semibold transition-colors ${
+                      selected.humanJudgments.overall === 'not_yet_satisfactory'
+                        ? 'bg-[#FF5F5F] text-white'
+                        : 'text-[#A4B1CD] hover:text-white'
+                    }`}
+                  >
+                    Not Yet Competent
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Editable Assessor Feedback & Sign-Off */}
-            <div className="space-y-4 border-t border-[#252D3D] pt-5">
+            {/* Editable Assessor Feedback + Sign-Off */}
+            <div className="space-y-4 border-t border-[#263348] pt-5">
               <div>
                 <label
                   htmlFor="assessor-feedback-box"
-                  className="mb-1.5 block text-xs font-medium text-[#C5CEDE]"
+                  className="mb-1.5 block text-xs font-semibold text-[#CAD2E2]"
                 >
-                  Feedback to student
+                  Assessor Feedback &amp; Resubmission Guidance
                 </label>
                 <textarea
                   id="assessor-feedback-box"
@@ -622,34 +707,31 @@ export const TrainerView: React.FC = () => {
                   onChange={(e) =>
                     setAssessorFeedback(selected.id, e.target.value)
                   }
-                  className="w-full rounded-md border border-[#2C3649] bg-[#141922] p-3 text-xs leading-relaxed text-[#E6EAF0] focus:border-[#5B9BD5] focus:outline-none"
+                  className="w-full rounded-md border border-[#263348] bg-[#141D2B] p-3 text-xs leading-relaxed text-white focus:border-[#9FEF00] focus:outline-none"
                 />
               </div>
 
               {selected.signedOffAt && (
-                <p className="text-xs text-[#8793A8]">
-                  Recorded by {selected.signedOffBy} ({selected.assessorCredential}
-                  ) · {selected.signedOffAt}
-                  {selected.overrodeAssistDraft
-                    ? ' · Overrode draft recommendation'
-                    : ''}
+                <p className="font-mono text-xs text-[#A4B1CD]">
+                  Signed: {selected.signedOffBy} ({selected.assessorCredential}) ·{' '}
+                  {selected.signedOffAt}
                 </p>
               )}
 
               <button
                 type="button"
                 data-testid="human-assessor-signoff-btn"
-                disabled={!allThreeJudged}
+                disabled={!allFourJudged}
                 onClick={handleFinalSignOff}
-                className={`w-full rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
-                  allThreeJudged
-                    ? 'bg-[#2D6AA3] text-white hover:bg-[#3577B5]'
-                    : 'cursor-not-allowed bg-[#1A202C] text-[#5B677D]'
+                className={`w-full rounded-md px-4 py-3 text-sm font-semibold transition-colors ${
+                  allFourJudged
+                    ? 'bg-[#9FEF00] text-[#0F172A] hover:bg-[#B2F52C]'
+                    : 'cursor-not-allowed bg-[#1A2332] text-[#6E7F9B]'
                 }`}
               >
                 {selected.signedOffAt
-                  ? 'Update human sign-off'
-                  : 'Record human sign-off'}
+                  ? 'Update Human Assessor Sign-Off'
+                  : 'Record Human Assessor Final Sign-Off'}
               </button>
             </div>
           </section>

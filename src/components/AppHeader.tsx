@@ -1,4 +1,5 @@
 import React from 'react';
+import { Terminal } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 
 interface AppHeaderProps {
@@ -10,43 +11,48 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
 
   if (state.activeView === 'storefront') {
     return (
-      <header className="sticky top-0 z-30 border-b border-[#252D3D] bg-[#0F1218]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-[#263348] bg-[#111927]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-7">
+          <div className="flex items-center gap-8">
             <button
               type="button"
               onClick={() => setActiveView('storefront')}
-              className="flex items-baseline gap-2 text-left focus:outline-none"
+              className="flex items-center gap-2.5 text-left focus:outline-none"
             >
-              <span className="text-[15px] font-semibold tracking-tight text-[#E6EAF0]">
-                Lean Education
+              <span className="flex h-7 w-7 items-center justify-center rounded bg-[#1A2332] border border-[#263348] text-[#9FEF00]">
+                <Terminal className="h-3.5 w-3.5" strokeWidth={2} />
               </span>
-              <span className="hidden text-xs text-[#6E7B91] sm:inline">
-                Lean Security
-              </span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[15px] font-semibold tracking-tight text-[#F1F5F9]">
+                  Lean Education
+                </span>
+                <span className="hidden font-mono text-[11px] text-[#6E7F9B] sm:inline">
+                  by Lean Security
+                </span>
+              </div>
             </button>
 
             <nav
               aria-label="Primary"
-              className="hidden items-center gap-6 text-sm text-[#9BA6B8] md:flex"
+              className="hidden items-center gap-6 text-sm text-[#A4B1CD] md:flex"
             >
               <a
                 href="#qualifications"
-                className="transition-colors hover:text-[#E6EAF0]"
+                className="transition-colors hover:text-white"
               >
-                Qualifications
+                Diploma
               </a>
               <a
                 href="#pricing"
-                className="transition-colors hover:text-[#E6EAF0]"
+                className="transition-colors hover:text-white"
               >
-                Teams
+                Pricing &amp; Teams
               </a>
               <a
                 href="#curriculum"
-                className="transition-colors hover:text-[#E6EAF0]"
+                className="transition-colors hover:text-white"
               >
-                Curriculum
+                Units
               </a>
             </nav>
           </div>
@@ -55,7 +61,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
             type="button"
             data-testid="portal-login-btn"
             onClick={onOpenLogin}
-            className="rounded-md border border-[#2F3A4F] bg-[#161B24] px-3.5 py-1.5 text-sm font-medium text-[#E6EAF0] transition-colors hover:border-[#42516E] hover:bg-[#1C222E]"
+            className="rounded-md border border-[#263348] bg-[#1A2332] px-3.5 py-1.5 text-sm font-medium text-[#E2E8F0] transition-colors hover:border-[#3A4D6B] hover:text-white"
           >
             Sign in
           </button>
@@ -66,10 +72,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
 
   const breadcrumb =
     state.activeView === 'student'
-      ? 'ICT50220 / ICTCYS407'
+      ? state.studentWorkspace.activeMode === 'assessments'
+        ? `ICT50220 / ICTCYS407 / ${state.studentWorkspace.activeAssessmentTab.toUpperCase()}`
+        : 'ICT50220 / ICTCYS407 / Academy'
       : state.activeView === 'trainer'
-        ? 'Assessor desk / ICTCYS407'
-        : 'Partner RTO register';
+        ? 'Assessor Desk / ICTCYS407'
+        : 'Partner RTO Compliance Hub';
 
   const defaultUserLabel =
     state.activeView === 'student'
@@ -85,29 +93,30 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
     : defaultUserLabel;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#252D3D] bg-[#141922]">
+    <header className="sticky top-0 z-30 border-b border-[#263348] bg-[#141D2B]">
       <div className="flex h-14 items-center justify-between px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => setActiveView('storefront')}
-            className="shrink-0 text-[15px] font-semibold tracking-tight text-[#E6EAF0] hover:text-white"
+            className="flex shrink-0 items-center gap-2 text-left text-[15px] font-semibold tracking-tight text-[#F1F5F9] hover:text-white"
           >
-            Lean Education
+            <Terminal className="h-4 w-4 text-[#9FEF00]" strokeWidth={2} />
+            <span>Lean Education</span>
           </button>
-          <span className="text-[#3A455A]">/</span>
-          <span className="truncate font-mono text-xs text-[#9BA6B8]">
+          <span className="text-[#33445E]">/</span>
+          <span className="truncate font-mono text-xs text-[#A4B1CD]">
             {breadcrumb}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-4 text-sm">
-          <span className="hidden text-[#9BA6B8] sm:inline">{userDisplay}</span>
+          <span className="hidden text-[#A4B1CD] sm:inline">{userDisplay}</span>
           <button
             type="button"
             data-testid="portal-login-btn"
             onClick={onOpenLogin}
-            className="text-sm font-medium text-[#6EA8DE] transition-colors hover:text-[#93C0EB]"
+            className="text-xs font-medium text-[#38BDF8] transition-colors hover:text-white"
           >
             Switch account
           </button>
