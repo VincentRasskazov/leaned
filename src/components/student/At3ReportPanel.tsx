@@ -96,7 +96,7 @@ export const At3ReportPanel: React.FC = () => {
           onClick={() => {
             recordReportExported();
             exportIncidentReportMarkdown(
-              'Lachlan Reid',
+              state.sessionUser?.name ?? 'Lachlan Reid',
               ws.triageReport,
               ws.eventTags,
             );

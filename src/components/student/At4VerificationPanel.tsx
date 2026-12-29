@@ -41,6 +41,19 @@ export const At4VerificationPanel: React.FC<{
   const at1ReadyCount = AT1_QUESTIONS.filter(
     (q) => (ws.at1Answers[q.id] ?? '').trim().length >= 10,
   ).length;
+  const at1DraftedQuestions = AT1_QUESTIONS.filter((q) => {
+    const t = (ws.at1Answers[q.id] ?? '').trim();
+    return (t ? t.split(/\s+/).length : 0) >= 20;
+  });
+  const incompleteAt1Nums = AT1_QUESTIONS.filter((q) => {
+    const t = (ws.at1Answers[q.id] ?? '').trim();
+    return (t ? t.split(/\s+/).length : 0) < 20;
+  }).map((q) => `Q${q.number}`);
+
+  const promptsReadyCount = Object.values(ws.verificationPrompts).filter(
+    (p) => p.trim().length >= 25,
+  ).length;
+
   const threatTagCount = Object.values(ws.eventTags).filter(
     (t) => t === 'threat',
   ).length;
@@ -49,6 +62,28 @@ export const At4VerificationPanel: React.FC<{
     ws.verificationMode === 'walkthrough'
       ? ws.walkthrough !== null
       : ws.bookedCallSlot.length > 0;
+
+  const qualityWarnings: string[] = [];
+  if (incompleteAt1Nums.length > 0) {
+    qualityWarnings.push(
+      `AT1 questions below 20-word target: ${incompleteAt1Nums.join(', ')} (pre-screen requires 9/10 substantive responses).`,
+    );
+  }
+  if (promptsReadyCount < 3) {
+    qualityWarnings.push(
+      `AT4 verbal defence notes: ${promptsReadyCount}/3 completed.`,
+    );
+  }
+  if (!ws.telemetry.datasetExported) {
+    qualityWarnings.push(
+      'AT2 scoped dataset has not been exported as CSV/JSON yet (PC 1.4).',
+    );
+  }
+  if (at3TotalLen < 400) {
+    qualityWarnings.push(
+      'AT3 Threat Intelligence Report is brief across one or more sections.',
+    );
+  }
 
   const canSubmit =
     ws.assessmentUnlocked &&
@@ -317,8 +352,16 @@ export const At4VerificationPanel: React.FC<{
       <div className="mt-6 rounded-lg border border-[#263348] bg-[#1A2332] p-5 space-y-4">
         <div className="grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-4">
           <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-            <div className="text-[10px] text-[#6E7F9B]">AT1 QUESTIONS</div>
-            <div className="mt-0.5 text-white">{at1ReadyCount} / 10</div>
+            <div className="text-[10px] text-[#6E7F9B]">AT1 (20+ WORDS)</div>
+            <div
+              className={`mt-0.5 ${
+                at1DraftedQuestions.length >= 9
+                  ? 'text-[#9FEF00]'
+                  : 'text-[#FFAF00]'
+              }`}
+            >
+              {at1DraftedQuestions.length} / 10 drafted
+            </div>
           </div>
           <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
             <div className="text-[10px] text-[#6E7F9B]">AT2 THREATS</div>
@@ -331,10 +374,28 @@ export const At4VerificationPanel: React.FC<{
           <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
             <div className="text-[10px] text-[#6E7F9B]">AT4 VERIFY</div>
             <div className="mt-0.5 text-white">
-              {verificationReady ? 'Ready' : 'Pending'}
+              {verificationReady
+                ? `Ready (${promptsReadyCount}/3 notes)`
+                : 'Pending'}
             </div>
           </div>
         </div>
+
+        {qualityWarnings.length > 0 && (
+          <div
+            data-testid="at4-readiness-warning"
+            className="rounded-md border border-[#FFAF00]/40 bg-[#FFAF00]/10 p-3.5 text-xs text-[#FFAF00]"
+          >
+            <div className="font-mono text-[11px] font-semibold">
+              PORTFOLIO COMPLETENESS NOTICE (MAY TRIGGER NOT YET SATISFACTORY)
+            </div>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#FCD34D]">
+              {qualityWarnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#263348] bg-[#111927] p-3.5 text-xs leading-relaxed text-[#A4B1CD]">
           <input

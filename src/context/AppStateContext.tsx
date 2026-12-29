@@ -261,14 +261,28 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         activeView: 'trainer',
       }));
     } else {
-      setState((prev) => ({
-        ...prev,
-        sessionUser: {
-          ...DEMO_USERS.student,
-          email: email.trim() || DEMO_USERS.student.email,
-        },
-        activeView: 'student',
-      }));
+      setState((prev) => {
+        const matchedRoster = trimmed
+          ? prev.roster.find(
+              (r) => r.email.trim().toLowerCase() === trimmed,
+            )
+          : undefined;
+        return {
+          ...prev,
+          sessionUser: matchedRoster
+            ? {
+                role: 'student',
+                name: matchedRoster.name,
+                title: `Student · ${matchedRoster.courseCode}`,
+                email: matchedRoster.email,
+              }
+            : {
+                ...DEMO_USERS.student,
+                email: email.trim() || DEMO_USERS.student.email,
+              },
+          activeView: 'student',
+        };
+      });
     }
   }, []);
 
@@ -297,7 +311,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         courseTitle:
           input.courseCode === 'ICT50220'
             ? 'Diploma of Information Technology (Cyber Security)'
-            : 'Cyber Security for Advanced Roles (Skill Set)',
+            : 'Cyber Security for Intermediate Roles (Skill Set)',
         enrolmentType: input.enrolmentType,
         organisationName: input.organisationName?.trim() || undefined,
         paymentScheduleLabel: input.paymentScheduleLabel,
@@ -768,8 +782,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const attachSimulatedWalkthrough = useCallback(() => {
+    const activeName =
+      stateRef.current.sessionUser?.role === 'student'
+        ? stateRef.current.sessionUser.name
+        : 'Lachlan Reid';
+    const fileSlug = activeName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const attachment: WalkthroughAttachment = {
-      fileName: 'lachlan_reid_ictcys407_walkthrough.mp4',
+      fileName: `${fileSlug}_ictcys407_walkthrough.mp4`,
       durationLabel: '2:14',
       attachedAt: formatAedtTimestamp(),
       isSimulated: true,
@@ -846,8 +865,31 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     const id = `SUB-${now.getFullYear()}-${String(now.getTime()).slice(-4)}`;
     const current = stateRef.current;
     const ws = current.studentWorkspace;
+
+    const activeSessionStudent =
+      current.sessionUser?.role === 'student' ? current.sessionUser : null;
+    const matchedStudent = activeSessionStudent
+      ? current.roster.find(
+          (r) =>
+            r.email.toLowerCase() === activeSessionStudent.email.toLowerCase() ||
+            r.name.toLowerCase() === activeSessionStudent.name.toLowerCase(),
+        )
+      : current.roster.find((r) => r.id === 'stu-lachlan');
+
+    const activeStudentId = matchedStudent?.id ?? 'stu-lachlan';
+    const activeStudentName =
+      matchedStudent?.name ?? activeSessionStudent?.name ?? 'Lachlan Reid';
+    const activeStudentEmail =
+      matchedStudent?.email ??
+      activeSessionStudent?.email ??
+      'lachlan.reid@leaned-demo.au';
+    const activeCourseCode = matchedStudent?.courseCode ?? 'ICT50220';
+    const fileSlug = activeStudentName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_');
+
     const existingAttempts = current.submissions.filter(
-      (s) => s.studentId === 'stu-lachlan',
+      (s) => s.studentId === activeStudentId,
     ).length;
     const totalSections = ALL_SECTIONS.length;
     const learningMinutes = Math.max(
@@ -857,10 +899,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const submission: SubmissionRecord = {
       id,
-      studentId: 'stu-lachlan',
-      studentName: 'Lachlan Reid',
-      studentEmail: 'lachlan.reid@leaned-demo.au',
-      courseCode: 'ICT50220',
+      studentId: activeStudentId,
+      studentName: activeStudentName,
+      studentEmail: activeStudentEmail,
+      courseCode: activeCourseCode,
       unitCode: 'ICTCYS407',
       submittedAt: timestamp,
       attemptNumber: existingAttempts + 1,
@@ -885,7 +927,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           : {
               mode: 'walkthrough',
               walkthrough: ws.walkthrough ?? {
-                fileName: 'lachlan_reid_ictcys407_walkthrough.mp4',
+                fileName: `${fileSlug}_ictcys407_walkthrough.mp4`,
                 durationLabel: '2:14',
                 attachedAt: timestamp,
                 isSimulated: true,
@@ -910,7 +952,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
 
     setState((prev) => {
       const updatedRoster = prev.roster.map((student) =>
-        student.id === 'stu-lachlan'
+        student.id === activeStudentId
           ? {
               ...student,
               learningHoursLogged: Number(
@@ -935,10 +977,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
           {
             id: `AUD-${Date.now()}`,
             timestamp,
-            actor: 'Lachlan Reid',
+            actor: activeStudentName,
             role: 'Student',
             action: 'ICTCYS407 Portfolio Submitted (AT1–AT4)',
-            detail: `Submitted attempt #${submission.attemptNumber} (10 written answers, AT2 multi-source SIEM triage, AT3 report, AT4 verification).`,
+            detail: `Submitted attempt #${submission.attemptNumber} for ${activeStudentName} (10 written answers, AT2 multi-source SIEM triage, AT3 report, AT4 verification).`,
           },
           ...prev.auditTrail,
         ],

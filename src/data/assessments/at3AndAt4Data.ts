@@ -19,11 +19,46 @@ export const EMPTY_VERIFICATION_PROMPTS: VerificationPrompts = {
   prompt3ChainOfCustody: '',
 };
 
-export const LIVE_ASSESSOR_SLOTS = [
-  'Thu 31 Dec · 10:30 AEDT — David Kowalski (TAE40122)',
-  'Thu 31 Dec · 14:00 AEDT — David Kowalski (TAE40122)',
-  'Fri 02 Jan · 09:30 AEDT — Rachel O’Brien (TAE40122)',
-];
+function getUpcomingWeekdayLabel(baseDate: Date, weekdaysAhead: number): string {
+  const d = new Date(baseDate.getTime());
+  let added = 0;
+  while (added < weekdaysAhead) {
+    d.setDate(d.getDate() + 1);
+    const day = d.getDay();
+    if (day !== 0 && day !== 6) {
+      added += 1;
+    }
+  }
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${dayNames[d.getDay()]} ${dd} ${monthNames[d.getMonth()]}`;
+}
+
+export function getUpcomingAssessorSlots(baseDate = new Date()): string[] {
+  const slotDay1 = getUpcomingWeekdayLabel(baseDate, 2);
+  const slotDay2 = getUpcomingWeekdayLabel(baseDate, 3);
+  return [
+    `${slotDay1} · 10:30 AEDT — David Kowalski (TAE40122)`,
+    `${slotDay1} · 14:00 AEDT — David Kowalski (TAE40122)`,
+    `${slotDay2} · 09:30 AEDT — Rachel O’Brien (TAE40122)`,
+  ];
+}
+
+export const LIVE_ASSESSOR_SLOTS = getUpcomingAssessorSlots();
 
 export const SIMULATED_WALKTHROUGH_TRANSCRIPT: WalkthroughTranscriptLine[] = [
   {
@@ -39,7 +74,7 @@ export const SIMULATED_WALKTHROUGH_TRANSCRIPT: WalkthroughTranscriptLine[] = [
   {
     timestamp: '00:54',
     seconds: 54,
-    text: 'Across the five real threat campaigns: EVT-106 to EVT-109 show UNION SELECT SQL injection from 192.168.1.104 dumping 14.8 KB from staff_users because CRS-942100 was in DETECT_ONLY mode; EVT-115 to EVT-117 show 52 SSH password brute-force failures from 203.0.113.88 on bastion-01.',
+    text: 'Across the five real threat campaigns: EVT-106 to EVT-109 show UNION SELECT SQL injection from 203.0.113.104 dumping 14.8 KB from staff_users because CRS-942100 was in DETECT_ONLY mode; EVT-115 to EVT-117 show 52 SSH password brute-force failures from 203.0.113.88 on bastion-01.',
   },
   {
     timestamp: '01:26',
@@ -95,9 +130,9 @@ export const SAMPLE_AT3_REPORT: StructuredTriageReport = {
   datasetScopeReliability:
     'Collected and exported 45 correlated UTC telemetry events (2026-12-28 02:00:14Z – 02:39:30Z) across all seven Portside Freight Systems sensors (edge-rtr-syd-01, fw-perim-syd-01, waf-app-01, api-gw-01, bastion-01, dc-syd-01, wlc-syd-hq-01) under POL-SEC-04 with pre-ingest credential masking and SHA-256 dataset hashing.\nReliability & Consistency Audit (PC 2.2): Identified two telemetry defects on dc-syd-01 (EVT-121, EVT-122): host CMOS clock drifted +192 seconds ahead of NTP (UNSYNCED_CMOS) and Winlogbeat replayed duplicate record_id=994812. Corrected the +192s offset during timeline correlation and de-duplicated record_id=994812.',
   discrepancyAnalysis:
-    '1. [P1 Critical | Likelihood: Confirmed, Impact: Critical — Privacy/NDB] Leaked Service Bearer Token Exfiltration (EVT-123, EVT-124, EVT-125): External IP 198.51.100.5 used Bearer svc_portside_sync_prod outside 10.20.0.0/16 to export 41,850 customer records (18.4 MB, HTTP 200), corroborated by edge-rtr-syd-01 NetFlow.\n2. [P1 Critical | Likelihood: Confirmed, Impact: Critical — Credential DB Exposure] SQL Injection on /api/v1/login (EVT-106, EVT-108, EVT-109): Host 192.168.1.104 progressed from single-quote/ORDER BY 500 errors to a UNION SELECT dump returning 14.8 KB of staff_users hashes (HTTP 200) while OWASP-CRS-942100 ran in DETECT_ONLY mode.\n3. [P1 High/Critical | Likelihood: Confirmed, Impact: Major — Wireless & Endpoint Compromise] Alexandria Dock Wi-Fi Evil Twin & Lateral Execution (EVT-137–EVT-140): 385 deauth frames (PMF disabled) forced dispatch laptop WS-ALEX-044 onto rogue BSSID DE:AD:BE:EF:44:10 (-46 dBm), followed by 9 SMB Administrator failures (Event 4625) and hidden Base64 PowerShell execution (Event 4688) under d.mercer.\n4. [P1 High | Likelihood: Confirmed, Impact: Major — Dispatch Availability] Multi-Vector UDP/123 + TCP SYN DDoS (EVT-131–EVT-133): 618.2 Mbps NTP amplification + 49,100 half-open SYNs saturated fw-perim-syd-01 (89% state table), causing HTTP 503 dispatch booking failures.\n5. [P2 High | Likelihood: High, Impact: Major] External SSH Brute Force (EVT-115–EVT-117): 203.0.113.88 fired 52 password failures in 12s against root/admin on bastion-01 via leftover rule LEGACY_SSH_WAN_TEMP.\nFalse Positives Verified & Retained: EVT-112/128 (10.20.99.50 Nessus scan approved under CHG-4812); EVT-104/129 (10.20.4.88 CI/CD deploy under CHG-4805); EVT-120 (10.20.4.90 synthetic check under CHG-4819); EVT-101/119/144 (10.20.0.15 ALB /healthz).',
+    '1. [P1 Critical | Likelihood: Confirmed, Impact: Critical — Privacy/NDB] Leaked Service Bearer Token Exfiltration (EVT-123, EVT-124, EVT-125): External IP 198.51.100.5 used Bearer svc_portside_sync_prod outside 10.20.0.0/16 to export 41,850 customer records (18.4 MB, HTTP 200), corroborated by edge-rtr-syd-01 NetFlow.\n2. [P1 Critical | Likelihood: Confirmed, Impact: Critical — Credential DB Exposure] SQL Injection on /api/v1/login (EVT-106, EVT-108, EVT-109): External host 203.0.113.104 progressed from single-quote/ORDER BY 500 errors to a UNION SELECT dump returning 14.8 KB of staff_users hashes (HTTP 200) while OWASP-CRS-942100 ran in DETECT_ONLY mode.\n3. [P1 High/Critical | Likelihood: Confirmed, Impact: Major — Wireless & Endpoint Compromise] Alexandria Dock Wi-Fi Evil Twin & Lateral Execution (EVT-137–EVT-140): 385 deauth frames (PMF disabled) forced dispatch laptop WS-ALEX-044 onto rogue BSSID DE:AD:BE:EF:44:10 (-46 dBm), followed by 9 SMB Administrator failures (Event 4625) and hidden Base64 PowerShell execution (Event 4688) under d.mercer.\n4. [P1 High | Likelihood: Confirmed, Impact: Major — Dispatch Availability] Multi-Vector UDP/123 + TCP SYN DDoS (EVT-131–EVT-133): 618.2 Mbps NTP amplification + 49,100 half-open SYNs saturated fw-perim-syd-01 (89% state table), causing HTTP 503 dispatch booking failures.\n5. [P2 High | Likelihood: High, Impact: Major] External SSH Brute Force (EVT-115–EVT-117): 203.0.113.88 fired 52 password failures in 12s against root/admin on bastion-01 via leftover rule LEGACY_SSH_WAN_TEMP.\nFalse Positives Verified & Retained: EVT-112/128 (10.20.99.50 Nessus scan approved under CHG-4812); EVT-104/129 (10.20.4.88 CI/CD deploy under CHG-4805); EVT-120 (10.20.4.90 synthetic check under CHG-4819); EVT-101/119/144 (10.20.0.15 ALB /healthz).',
   remediationPlan:
-    'Immediate Containment (0–30 mins):\n- [Owner: Core API Lead] Revoke & rotate svc_portside_sync_prod; block 198.51.100.5, 203.0.113.88, and 192.168.1.104 at fw-perim-syd-01.\n- [Owner: Web Platform] Switch OWASP-CRS-942100 on waf-app-01 from DETECT_ONLY to BLOCK; force password reset on all staff_users accounts.\n- [Owner: Network/SOC] Isolate WS-ALEX-044 from VLAN-25, suspend d.mercer AD credentials, physically sweep Alexandria Dock 2 for rogue transmitter DE:AD:BE:EF:44:10, and trigger upstream ISP BGP Flowspec UDP/123 scrubbing.\n\nRoot-Cause Engineering Fixes (24–72 hrs) & Verification:\n- [Owner: Web/API Eng] Refactor /api/v1/login to parameterised prepared SQL statements; bind all svc_* tokens to private 10.20.0.0/16 CIDR allowlists (verify external replay returns 403).\n- [Owner: Infra Ops] Remove LEGACY_SSH_WAN_TEMP firewall rule; set PasswordAuthentication no and PermitRootLogin no on bastion-01; fix w32tm NTP sync on dc-syd-01.\n- [Owner: Network Ops] Enforce 802.11w PMF (mandatory) and migrate Portside-Corp-WiFi from PEAP to EAP-TLS machine/user certificates.',
+    'Immediate Containment (0–30 mins):\n- [Owner: Core API Lead] Revoke & rotate svc_portside_sync_prod; block 198.51.100.5, 203.0.113.88, and 203.0.113.104 at fw-perim-syd-01.\n- [Owner: Web Platform] Switch OWASP-CRS-942100 on waf-app-01 from DETECT_ONLY to BLOCK; force password reset on all staff_users accounts.\n- [Owner: Network/SOC] Isolate WS-ALEX-044 from VLAN-25, suspend d.mercer AD credentials, physically sweep Alexandria Dock 2 for rogue transmitter DE:AD:BE:EF:44:10, and trigger upstream ISP BGP Flowspec UDP/123 scrubbing.\n\nRoot-Cause Engineering Fixes (24–72 hrs) & Verification:\n- [Owner: Web/API Eng] Refactor /api/v1/login to parameterised prepared SQL statements; bind all svc_* tokens to private 10.20.0.0/16 CIDR allowlists (verify external replay returns 403).\n- [Owner: Infra Ops] Remove LEGACY_SSH_WAN_TEMP firewall rule; set PasswordAuthentication no and PermitRootLogin no on bastion-01; fix w32tm NTP sync on dc-syd-01.\n- [Owner: Network Ops] Enforce 802.11w PMF (mandatory) and migrate Portside-Corp-WiFi from PEAP to EAP-TLS machine/user certificates.',
   detectionRuleLessons:
     'Lessons Learnt & New Detection Rules:\n1. Alert on any svc_* bearer token authenticating from non-RFC1918 external ASNs or returning >2 MB on /api/v1/clients/* regardless of HTTP 200 status (eliminates stolen-token false negatives).\n2. Audit and alert if any production WAF CRS-942* SQLi rule remains in DETECT_ONLY mode >24 hours.\n3. Correlate WLC %WIDS-1-DEAUTH_FLOOD + %WIDS-1-ROGUE_AP with subsequent AD Event 4625/4688 activity from affected client MAC/host mappings.',
   executiveBriefDistribution:

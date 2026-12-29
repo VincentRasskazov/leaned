@@ -28,7 +28,7 @@ const CAMPAIGN_DEFS: Array<{
 }> = [
   {
     key: 'sqli',
-    label: 'SQL Injection on /api/v1/login (EVT-106/108/109, 192.168.1.104)',
+    label: 'SQL Injection on /api/v1/login (EVT-106/108/109, 203.0.113.104)',
     eventIds: ['EVT-106', 'EVT-108', 'EVT-109'],
   },
   {

@@ -2,7 +2,7 @@ import type { MappingMatrixRow, UnitElement, VetUnit } from '../types';
 
 export const PARTNER_RTO_LABEL = '[Partner RTO Name] (RTO #XXXXX)';
 
-export const CLAUSE_17_DISCLOSURE =
+export const SECTION_17_DISCLOSURE =
   'Nationally recognised training and assessment are delivered under a third-party arrangement with [Partner RTO Name] (RTO #XXXXX). Qualifications and Statements of Attainment are issued by [Partner RTO Name].';
 
 export const QUALIFICATION_INFO = {
@@ -19,8 +19,8 @@ export const QUALIFICATION_INFO = {
 
 export const SKILL_SET_INFO = {
   code: 'ICTSS00149',
-  title: 'Cyber Security for Advanced Roles',
-  unitCount: 4,
+  title: 'Cyber Security for Intermediate Roles',
+  unitCount: 5,
   priceAud: 995,
   durationLabel: '16 weeks part-time',
 };
@@ -87,6 +87,12 @@ export const VERIFIED_VET_UNITS: VetUnit[] = [
     title: 'Develop, implement and evaluate an incident response plan',
     category: 'Cyber Security Specialisation',
     summary: 'Containment playbooks, forensic preservation, and post-incident reviews.',
+  },
+  {
+    code: 'ICTSAS526',
+    title: 'Review and update disaster recovery and contingency plans',
+    category: 'Cyber Security Specialisation',
+    summary: 'Recovery objectives (RTO/RPO), failover testing, and contingency plan updates.',
   },
 ];
 
@@ -227,7 +233,7 @@ export const ICTCYS407_MAPPING_MATRIX: MappingMatrixRow[] = [
     category: 'Element 3',
     code: 'PC 3.1',
     requirement: 'Discuss and review threat data and results with required personnel.',
-    curriculumCoverage: 'Mod 6 (6.3, 6.4)',
+    curriculumCoverage: 'Mod 6 (6.3)',
     assessmentMapping: 'AT3 Sec 5 · AT4 Walkthrough / Live Q&A Call',
   },
   {
@@ -248,7 +254,7 @@ export const ICTCYS407_MAPPING_MATRIX: MappingMatrixRow[] = [
     category: 'Element 3',
     code: 'PC 3.4',
     requirement: 'Document results, findings and recommendations into report according to organisational procedures.',
-    curriculumCoverage: 'Mod 6 (6.3, 6.4)',
+    curriculumCoverage: 'Mod 6 (6.3)',
     assessmentMapping: 'AT3 Formal Report & Markdown/JSON Archive Export',
   },
   {

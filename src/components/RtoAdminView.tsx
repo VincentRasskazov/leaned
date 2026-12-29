@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { FileSpreadsheet, RefreshCw, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import {
-  CLAUSE_17_DISCLOSURE,
   ICTCYS407_MAPPING_MATRIX,
   PARTNER_RTO_LABEL,
+  SECTION_17_DISCLOSURE,
 } from '../data/vetData';
 import type { StudentRosterRecord } from '../types';
 import {
@@ -316,7 +316,7 @@ export const RtoAdminView: React.FC = () => {
       {/* Footer */}
       <footer className="mt-10 border-t border-[#263348] pt-5 text-xs text-[#6E7F9B]">
         <p>
-          Australian Onshore Region (ap-southeast-2 Sydney) · Clause 17 TPA
+          Australian Onshore Region (ap-southeast-2 Sydney) · Section 17 TPA
           Monitoring Active · 2-Year Assessment &amp; 30-Year AQF Register
           Retention Ready · {PARTNER_RTO_LABEL}
         </p>
@@ -469,7 +469,7 @@ export const RtoAdminView: React.FC = () => {
                 </div>
 
                 <p className="mt-5 border-t border-slate-200 pt-3 text-[11px] leading-relaxed text-slate-500">
-                  {CLAUSE_17_DISCLOSURE}
+                  {SECTION_17_DISCLOSURE}
                 </p>
               </div>
 
@@ -571,7 +571,7 @@ export const RtoAdminView: React.FC = () => {
                       </div>
                       <div className="flex justify-between py-2.5">
                         <dt className="text-[#A4B1CD]">
-                          Clause 18 prepaid fee breaches
+                          Section 18 prepaid fee breaches
                         </dt>
                         <dd className="font-mono text-[#9FEF00]">0</dd>
                       </div>

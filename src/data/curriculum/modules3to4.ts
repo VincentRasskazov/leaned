@@ -6,7 +6,7 @@ export const MODULES_3_TO_4: CurriculumModule[] = [
     id: 'mod-3',
     code: 'MODULE 3',
     title: 'SIEM Platforms, Data Recognition & Troubleshooting',
-    nominalHours: 10,
+    nominalHours: 8,
     sections: [
       {
         id: 'sec-3-1',
@@ -14,7 +14,7 @@ export const MODULES_3_TO_4: CurriculumModule[] = [
         code: '3.1',
         title: 'SIEM Architectures: Wazuh, Sentinel, Splunk & Elastic',
         readMinutes: 20,
-        nominalHours: 3,
+        nominalHours: 2.5,
         sectionType: 'Core Theory',
         pcMapping: 'PC 2.1 · KE SIEM Platforms',
         summary:
@@ -102,7 +102,7 @@ index=linux host="bastion-01" process="sshd"
         code: '3.2',
         title: 'Data Recognition Software Tools: Suricata, YARA, Regex & UEBA',
         readMinutes: 25,
-        nominalHours: 3.5,
+        nominalHours: 2.5,
         sectionType: 'Technical Deep-Dive',
         pcMapping: 'PC 2.1, 2.4 · KE Data Recognition Software Tools',
         summary:
@@ -192,7 +192,7 @@ rule Suspicious_Webshell_Exec {
         code: '3.3',
         title: 'Cyber Troubleshooting Methodology & Interactive Query Lab',
         readMinutes: 25,
-        nominalHours: 3.5,
+        nominalHours: 3,
         sectionType: 'Interactive Lab',
         pcMapping: 'PC 2.1, 2.2 · KE Cyber Troubleshooting',
         summary:
@@ -219,7 +219,7 @@ rule Suspicious_Webshell_Exec {
           id: 'chal-3-3',
           mode: 'flag',
           prompt:
-            'Use the Interactive Query Lab above (filter for `api-gw-01` or `bytes > 10MB`). Enter the external source IP address that downloaded the 18.4 MB `/api/v1/clients/export` dataset:',
+            'Use the Interactive Query Lab above (click the "bytes > 10 MB" or "external & 200 OK" preset button). Enter the external source IP address that downloaded the 18.4 MB `/api/v1/clients/export` dataset:',
           placeholder: 'e.g. 203.0.113.1',
           acceptedAnswers: ['198.51.100.5'],
           hint: 'Click the "bytes > 10 MB" preset in the Query Lab above and read the Src IP column.',
@@ -234,7 +234,7 @@ rule Suspicious_Webshell_Exec {
     id: 'mod-4',
     code: 'MODULE 4',
     title: 'Threat Deep-Dive: Core Attack Patterns in Logs',
-    nominalHours: 11,
+    nominalHours: 10,
     sections: [
       {
         id: 'sec-4-1',
@@ -242,7 +242,7 @@ rule Suspicious_Webshell_Exec {
         code: '4.1',
         title: 'SQL Injection (SQLi) Across WAF, App & DB Logs',
         readMinutes: 20,
-        nominalHours: 2.5,
+        nominalHours: 2,
         sectionType: 'Technical Deep-Dive',
         pcMapping: 'PC 2.4 · KE Common Threats (SQL Injection)',
         summary:
@@ -261,8 +261,8 @@ rule Suspicious_Webshell_Exec {
             type: 'code',
             label: 'Correlated waf-app-01 + PostgreSQL error trace (detect-only failure)',
             language: 'log',
-            content: `2026-12-28T02:04:55Z waf-app-01 {"src":"192.168.1.104","method":"POST","uri":"/api/v1/login","status":500,"latency_ms":19,"waf_rule":"OWASP-CRS-942100","waf_action":"DETECT_ONLY","body_preview":"{\\"email\\":\\"admin@portside.com.au'\\"}"}
-2026-12-28T02:06:19Z waf-app-01 {"src":"192.168.1.104","method":"POST","uri":"/api/v1/login","status":200,"bytes":14820,"latency_ms":64,"waf_rule":"OWASP-CRS-942100","waf_action":"DETECT_ONLY","body_preview":"{\\"email\\":\\"admin@portside.com.au' UNION SELECT id,email,password_hash FROM staff_users --\\"}"}
+            content: `2026-12-28T02:04:55Z waf-app-01 {"src":"203.0.113.104","method":"POST","uri":"/api/v1/login","status":500,"latency_ms":19,"waf_rule":"OWASP-CRS-942100","waf_action":"DETECT_ONLY","body_preview":"{\\"email\\":\\"admin@portside.com.au'\\"}"}
+2026-12-28T02:06:19Z waf-app-01 {"src":"203.0.113.104","method":"POST","uri":"/api/v1/login","status":200,"bytes":14820,"latency_ms":64,"waf_rule":"OWASP-CRS-942100","waf_action":"DETECT_ONLY","body_preview":"{\\"email\\":\\"admin@portside.com.au' UNION SELECT id,email,password_hash FROM staff_users --\\"}"}
 2026-12-28T02:04:55Z pg-db-01 postgres[3312]: ERROR: unterminated quoted string at or near "' AND active = true"`,
           },
           {
@@ -293,7 +293,7 @@ rule Suspicious_Webshell_Exec {
         code: '4.2',
         title: 'Denial-of-Service & DDoS in NetFlow & Stateful Tables',
         readMinutes: 25,
-        nominalHours: 2.5,
+        nominalHours: 2,
         sectionType: 'Technical Deep-Dive',
         pcMapping: 'PC 2.4 · KE Common Threats (DDoS)',
         summary:

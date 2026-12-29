@@ -10,7 +10,7 @@ async function openPreviewControls(page: import('@playwright/test').Page) {
 }
 
 test.describe('Lean Education HTB Academy Flagship Verification', () => {
-  test('1. Storefront B2C/B2B pricing, Clause 18 cap, modals, and live enrolment syncing to RTO Admin', async ({
+  test('1. Storefront B2C/B2B pricing, Section 18 cap, VET accuracy, modals, and live enrolment syncing to RTO Admin', async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -22,6 +22,31 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
     await page.goto('./');
     await expect(page.getByTestId('preview-footer-notice')).toBeVisible();
     await expect(page.getByTestId('switcher-expand-btn')).toBeVisible();
+
+    // VET & Compliance checks: ICTSS00149 (5-unit Intermediate Roles), ICTSAS526 + 9 electives, no Price Match
+    await expect(page.locator('#curriculum')).toContainText('ICTSS00149');
+    await expect(page.locator('#curriculum')).toContainText(
+      'Cyber Security for Intermediate Roles',
+    );
+    await expect(page.locator('#curriculum')).toContainText(
+      '5-unit accredited skill set',
+    );
+    await expect(page.locator('#curriculum')).toContainText('ICTSAS526');
+    await expect(page.locator('#curriculum')).toContainText(
+      'Plus 9 additional ICT/Cyber elective units',
+    );
+    await expect(page.locator('footer')).not.toContainText(
+      'Price Match Guarantee',
+    );
+
+    // Check Section 18 tooltip wording
+    await page.getByLabel('Instalment cap details').click();
+    await expect(page.getByTestId('b2c-pricing-panel')).toContainText(
+      'Section 18',
+    );
+    await expect(page.getByTestId('b2c-pricing-panel')).toContainText(
+      'Units 1–9',
+    );
 
     const robots = await page
       .locator('meta[name="robots"]')
@@ -95,14 +120,18 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
     await expect(page.getByTestId('student-lesson-reader')).toBeVisible();
 
     // Section 0.1 renders Network Topology SVG diagram + Flag challenge
+    // Progression gate: Mark Complete & Next MUST be disabled until challenge is solved
     await expect(
       page.getByTestId('svg-diagram-network-topology'),
     ).toBeVisible();
     await expect(page.getByTestId('student-assessment-nav-btn')).toBeDisabled();
+    await expect(page.getByTestId('lesson-complete-next-btn')).toBeDisabled();
+    await expect(page.getByTestId('lesson-gate-hint')).toBeVisible();
 
     await page.getByTestId('flag-input-chal-0-1').fill('wlc-syd-hq-01');
     await page.getByTestId('flag-submit-chal-0-1').click();
     await expect(page.getByTestId('challenge-solved-badge')).toBeVisible();
+    await expect(page.getByTestId('lesson-complete-next-btn')).toBeEnabled();
 
     // Advance via Mark Complete & Next -> Section 0.2
     await page.getByTestId('lesson-complete-next-btn').click();
@@ -112,11 +141,19 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
     await page.getByTestId('nav-sec-1-2').click();
     await expect(page.getByTestId('widget-field-classifier')).toBeVisible();
 
-    // Jump to Module 2 Section 2.4 (SIEM Pipeline SVG + Log Parser widget)
+    // Jump to Module 2 Section 2.4 (SIEM Pipeline SVG + 3-line Log Parser widget)
     await page.getByTestId('module-toggle-2').click();
     await page.getByTestId('nav-sec-2-4').click();
     await expect(page.getByTestId('svg-diagram-siem-pipeline')).toBeVisible();
     await expect(page.getByTestId('widget-log-parser')).toBeVisible();
+    await page.getByTestId('log-parser-sample-waf').click();
+    await expect(page.getByTestId('widget-log-parser')).toContainText(
+      '203.0.113.104',
+    );
+    await page.getByTestId('log-parser-sample-dc').click();
+    await expect(page.getByTestId('widget-log-parser')).toContainText(
+      'dc-syd-01',
+    );
 
     // Jump to Module 3 Section 3.3 (Interactive Query Lab)
     await page.getByTestId('module-toggle-3').click();
@@ -219,13 +256,16 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
     await expect(page.getByTestId('signoff-confirmation-banner')).toBeVisible();
     await page.getByTestId('go-to-rto-admin-btn').click();
 
-    // RTO Admin: verify ICTCYS407 Mapping Matrix modal
+    // RTO Admin: verify ICTCYS407 Mapping Matrix modal (no broken 6.4 reference)
     await page.getByTestId('open-mapping-matrix-btn').click();
     await expect(page.getByTestId('mapping-matrix-modal')).toContainText(
       'PC 1.1',
     );
     await expect(page.getByTestId('mapping-matrix-modal')).toContainText(
       'KE 4–6',
+    );
+    await expect(page.getByTestId('mapping-matrix-modal')).not.toContainText(
+      '6.4',
     );
     await page.getByTestId('close-mapping-matrix-btn').click();
 
@@ -278,11 +318,17 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
     await page.getByTestId('input-at1_q3').fill('Routers and firewalls log IPs.');
     await page.getByTestId('input-at1_q4').fill('SIEM correlates alerts.');
 
-    // AT2: Flag SQLi + SSH + misflag CHG-4812 Nessus scan (EVT-112), miss Token/DDoS/Wi-Fi
+    // AT2: Flag SQLi + SSH + misflag CHG-4812 Nessus scan (EVT-112), AND mis-tag active SQLi EVT-109 as Benign (FP)
     await page.getByTestId('tab-at2').click();
     await page.getByTestId('flag-threat-EVT-106').click();
     await page.getByTestId('flag-threat-EVT-117').click();
     await page.getByTestId('flag-threat-EVT-112').click();
+    await page.getByTestId('siem-row-EVT-109').click();
+    await page
+      .getByTestId('raw-payload-drawer')
+      .getByRole('button', { name: 'False Positive (Benign)' })
+      .click();
+    await page.getByRole('button', { name: 'Done' }).click();
 
     // AT3: Brief weak report
     await page.getByTestId('tab-at3').click();
@@ -296,9 +342,13 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
       .getByTestId('at3-remediationPlan')
       .fill('Block all three IPs on the perimeter firewall immediately.');
 
-    // AT4: Book live call + tick authenticity + submit
+    // AT4: Completeness warning is visible, book live call (dynamic upcoming weekday), tick authenticity + submit
     await page.getByTestId('tab-at4').click();
+    await expect(page.getByTestId('at4-readiness-warning')).toBeVisible();
     await page.getByTestId('verify-mode-call').click();
+    await expect(page.getByTestId('live-call-slots')).not.toContainText(
+      '31 Dec',
+    );
     await page.getByTestId('live-call-slots').locator('button').first().click();
     await page.getByTestId('authenticity-checkbox').check();
     await page.getByTestId('submit-assessment-btn').click();
@@ -306,6 +356,10 @@ test.describe('Lean Education HTB Academy Flagship Verification', () => {
     await page.getByTestId('jump-to-trainer-btn').click();
     await expect(page.getByTestId('assist-recommendation-badge')).toContainText(
       'Not Yet Satisfactory',
+    );
+    // Verify Trainer Desk accurately labels active threat EVT-109 tagged 'benign' as Missed Threat (Marked FP)
+    await expect(page.getByTestId('trainer-at2-event-EVT-109')).toContainText(
+      'Missed Threat (Marked FP)',
     );
     await expect(page.getByTestId('criterion-card-element2')).toContainText(
       'CHG-4812',

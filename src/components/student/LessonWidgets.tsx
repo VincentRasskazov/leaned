@@ -128,7 +128,61 @@ export const FieldClassifierWidget: React.FC = () => {
 };
 
 export const LogParserWidget: React.FC = () => {
+  const samples = [
+    {
+      id: 'bastion',
+      label: '1. bastion-01 (sshd)',
+      broken: `Dec 28 13:14:07 bastion-01 sshd[5210]: Failed password for root from 203.0.113.88 port 51910 ssh2
+# Problem: Local AEDT wall-clock without year or timezone offset; source IP buried in free-text string.`,
+      ecs: `{
+  "@timestamp": "2026-12-28T02:14:07.000Z",
+  "host.hostname": "bastion-01",
+  "process.name": "sshd",
+  "event.category": "authentication",
+  "event.outcome": "failure",
+  "user.name": "root",
+  "source.ip": "203.0.113.88",
+  "source.port": 51910
+}`,
+    },
+    {
+      id: 'waf',
+      label: '2. waf-app-01 (nginx)',
+      broken: `28/Dec/2026:13:05:44 +1100 waf-app-01 remote_addr=203.0.113.104 req="POST /api/v1/login" status=200 body_bytes=14820 rule=942100
+# Problem: Non-ISO timestamp with +1100 offset and vendor-specific key "remote_addr" instead of "source.ip".`,
+      ecs: `{
+  "@timestamp": "2026-12-28T02:05:44.000Z",
+  "host.hostname": "waf-app-01",
+  "event.category": "web",
+  "http.request.method": "POST",
+  "url.path": "/api/v1/login",
+  "http.response.status_code": 200,
+  "http.response.body.bytes": 14820,
+  "source.ip": "203.0.113.104",
+  "rule.id": "OWASP-CRS-942100"
+}`,
+    },
+    {
+      id: 'dc',
+      label: '3. dc-syd-01 (WinEvent 4625)',
+      broken: `2026-12-28 13:21:48 dc-syd-01 Security EventID=4625 TargetUserName=Administrator IpAddress=10.20.25.44 SubStatus=0xC000006A
+# Problem: Local Windows clock (+192s CMOS drift, no Z suffix) and Windows field "IpAddress" breaks cross-sensor source.ip joins.`,
+      ecs: `{
+  "@timestamp": "2026-12-28T02:18:36.000Z",
+  "host.hostname": "dc-syd-01",
+  "event.code": "4625",
+  "event.category": "authentication",
+  "event.outcome": "failure",
+  "user.name": "Administrator",
+  "source.ip": "10.20.25.44",
+  "host.clock_skew_corrected_sec": -192
+}`,
+    },
+  ] as const;
+
+  const [sampleIdx, setSampleIdx] = useState(0);
   const [selectedPattern, setSelectedPattern] = useState<'broken' | 'ecs'>('ecs');
+  const activeSample = samples[sampleIdx];
 
   return (
     <div
@@ -141,7 +195,7 @@ export const LogParserWidget: React.FC = () => {
             INTERACTIVE PARSER · ECS SCHEMA &amp; UTC NORMALISATION
           </div>
           <p className="mt-0.5 text-xs text-[#A4B1CD]">
-            Toggle between unparsed raw syslog (+11:00 local wall clock) and
+            Inspect all three raw Portside sensor formats and compare against
             ECS-normalised UTC JSON.
           </p>
         </div>
@@ -171,20 +225,26 @@ export const LogParserWidget: React.FC = () => {
         </div>
       </div>
 
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {samples.map((s, idx) => (
+          <button
+            key={s.id}
+            type="button"
+            data-testid={`log-parser-sample-${s.id}`}
+            onClick={() => setSampleIdx(idx)}
+            className={`rounded px-2.5 py-1 font-mono text-[11px] transition-colors ${
+              sampleIdx === idx
+                ? 'bg-[#9FEF00] font-semibold text-[#0F172A]'
+                : 'border border-[#263348] bg-[#111927] text-[#A4B1CD] hover:text-white'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
       <pre className="mt-3 overflow-x-auto rounded border border-[#263348] bg-[#0D131F] p-3.5 font-mono text-xs leading-6 text-[#D6DFEE]">
-        {selectedPattern === 'broken'
-          ? `Dec 28 13:14:07 bastion-01 sshd[5210]: Failed password for root from 203.0.113.88 port 51910 ssh2
-# Problem: Local AEDT wall-clock without year or timezone offset; source IP buried in free-text string.`
-          : `{
-  "@timestamp": "2026-12-28T02:14:07.000Z",
-  "host.hostname": "bastion-01",
-  "process.name": "sshd",
-  "event.category": "authentication",
-  "event.outcome": "failure",
-  "user.name": "root",
-  "source.ip": "203.0.113.88",
-  "source.port": 51910
-}`}
+        {selectedPattern === 'broken' ? activeSample.broken : activeSample.ecs}
       </pre>
     </div>
   );
@@ -203,7 +263,7 @@ export const QueryLabWidget: React.FC = () => {
     {
       ts: '02:17:19Z',
       device: 'waf-app-01',
-      src: '192.168.1.104',
+      src: '203.0.113.104',
       uri: 'POST /api/v1/login (SQL syntax err)',
       status: 500,
       bytes: '0.4 KB',

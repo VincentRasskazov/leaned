@@ -156,7 +156,7 @@ export function downloadStudentAuditBundle(
     exportedAt: new Date().toISOString(),
     hostingRegion: 'ap-southeast-2 (Sydney, Australia)',
     issuingPartnerRto: PARTNER_RTO_LABEL,
-    deliveryPartner: 'Lean Education (Third-Party Arrangement — Clause 17)',
+    deliveryPartner: 'Lean Education (Third-Party Arrangement — Section 17)',
     retentionPolicy: {
       assessmentEvidenceRetentionYears: 2,
       aqfCertificationRegisterYears: 30,

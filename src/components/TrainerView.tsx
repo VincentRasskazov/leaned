@@ -300,31 +300,54 @@ export const TrainerView: React.FC = () => {
                 <div className="max-h-[500px] overflow-y-auto rounded-lg border border-[#263348] bg-[#141D2B]">
                   <ul className="divide-y divide-[#263348]">
                     {classifiedEvents.map(({ eventId, tag, row, note }) => {
-                      const isTrueThreat = row?.groundTruth === 'threat';
-                      const isMisflagged = tag === 'threat' && !isTrueThreat;
-                      const badgeText =
-                        tag === 'threat' && isTrueThreat
-                          ? 'True Threat'
-                          : isMisflagged
-                            ? row?.relatedTicket
-                              ? `Misflagged CAB (${row.relatedTicket})`
-                              : 'Misflagged Benign'
-                            : tag === 'benign'
-                              ? 'Verified FP'
-                              : 'Reliability Gap';
+                      const gt = row?.groundTruth;
+                      let badgeText = 'Verified FP';
+                      let dotCol = 'bg-[#38BDF8]';
+                      let textCol = 'text-[#CAD2E2]';
 
-                      const dotCol =
-                        tag === 'threat' && isTrueThreat
-                          ? 'bg-[#9FEF00]'
-                          : isMisflagged
-                            ? 'bg-[#FF5F5F]'
-                            : tag === 'benign'
-                              ? 'bg-[#38BDF8]'
-                              : 'bg-[#FFAF00]';
+                      if (tag === 'threat') {
+                        if (gt === 'threat') {
+                          badgeText = 'True Threat';
+                          dotCol = 'bg-[#9FEF00]';
+                        } else {
+                          badgeText = row?.relatedTicket
+                            ? `Misflagged CAB (${row.relatedTicket})`
+                            : 'Misflagged Benign';
+                          dotCol = 'bg-[#FF5F5F]';
+                          textCol = 'text-[#FF5F5F]';
+                        }
+                      } else if (tag === 'benign') {
+                        if (gt === 'threat') {
+                          badgeText = 'Missed Threat (Marked FP)';
+                          dotCol = 'bg-[#FF5F5F]';
+                          textCol = 'text-[#FF5F5F]';
+                        } else if (gt === 'anomaly') {
+                          badgeText = 'Missed Reliability Gap (Marked FP)';
+                          dotCol = 'bg-[#FFAF00]';
+                          textCol = 'text-[#FFAF00]';
+                        } else {
+                          badgeText = 'Verified FP';
+                          dotCol = 'bg-[#38BDF8]';
+                        }
+                      } else if (tag === 'anomaly') {
+                        if (gt === 'anomaly') {
+                          badgeText = 'Reliability Gap';
+                          dotCol = 'bg-[#FFAF00]';
+                        } else if (gt === 'threat') {
+                          badgeText = 'Threat Tagged as Gap';
+                          dotCol = 'bg-[#FF5F5F]';
+                          textCol = 'text-[#FF5F5F]';
+                        } else {
+                          badgeText = 'Benign Tagged as Gap';
+                          dotCol = 'bg-[#FFAF00]';
+                          textCol = 'text-[#FFAF00]';
+                        }
+                      }
 
                       return (
                         <li
                           key={eventId}
+                          data-testid={`trainer-at2-event-${eventId}`}
                           className="flex items-start justify-between gap-4 px-4 py-3 text-xs"
                         >
                           <div className="min-w-0 flex-1">
@@ -340,7 +363,9 @@ export const TrainerView: React.FC = () => {
                               </div>
                             )}
                           </div>
-                          <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-[#CAD2E2]">
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] ${textCol}`}
+                          >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${dotCol}`}
                             />

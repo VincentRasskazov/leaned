@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Info, X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
 import {
-  CLAUSE_17_DISCLOSURE,
   PARTNER_RTO_LABEL,
   QUALIFICATION_INFO,
+  SECTION_17_DISCLOSURE,
   SKILL_SET_INFO,
   VERIFIED_VET_UNITS,
 } from '../data/vetData';
@@ -271,10 +271,13 @@ export const StorefrontView: React.FC = () => {
 
                     {showCapTip && (
                       <div className="mt-3 rounded-md border border-[#263348] bg-[#141D2B] p-3 text-xs leading-relaxed text-[#A4B1CD]">
-                        Australian VET rules (Compliance Standards 2025 Clause
-                        18) cap individual prepaid domestic fees at $1,500 at
-                        any point. Paying $995 upfront and $1,095 at Unit 10
-                        keeps tuition compliant automatically.
+                        Australian VET rules (Compliance Standards 2025 Section
+                        18) cap unearned prepaid fees collected from an
+                        individual domestic student at $1,500 at any time. The
+                        $995 initial instalment covers the first half of the
+                        course; the remaining $1,095 is only invoiced once Units
+                        1–9 have been delivered so prepaid fees in advance never
+                        exceed $1,500.
                       </div>
                     )}
                   </div>
@@ -449,7 +452,7 @@ export const StorefrontView: React.FC = () => {
                   ))}
                 </ul>
                 <p className="mt-4 text-xs text-[#6E7F9B]">
-                  Plus 10 additional ICT/Cyber elective units aligned to Partner
+                  Plus 9 additional ICT/Cyber elective units aligned to Partner
                   RTO scope ({PARTNER_RTO_LABEL}).
                 </p>
               </div>
@@ -467,7 +470,8 @@ export const StorefrontView: React.FC = () => {
                   {SKILL_SET_INFO.title}
                 </span>
                 <span className="text-xs text-[#6E7F9B]">
-                  4-unit accredited skill set · {SKILL_SET_INFO.durationLabel}
+                  {SKILL_SET_INFO.unitCount}-unit accredited skill set ·{' '}
+                  {SKILL_SET_INFO.durationLabel}
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#A4B1CD]">
@@ -512,12 +516,7 @@ export const StorefrontView: React.FC = () => {
             </button>
           </div>
 
-          <p className="text-[#A4B1CD]">
-            Price Match Guarantee applies to comparable full-fee private RTO
-            online delivery (excludes government-subsidised or Free TAFE places
-            and limited flash sales).
-          </p>
-          <p className="text-[#A4B1CD]">{CLAUSE_17_DISCLOSURE}</p>
+          <p className="text-[#A4B1CD]">{SECTION_17_DISCLOSURE}</p>
           <p data-testid="preview-footer-notice">
             Preview build · Nationally recognised delivery subject to executed
             Third-Party Agreement with {PARTNER_RTO_LABEL}

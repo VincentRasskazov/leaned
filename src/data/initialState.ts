@@ -5,6 +5,7 @@ import {
 import {
   EMPTY_AT3_REPORT,
   EMPTY_VERIFICATION_PROMPTS,
+  LIVE_ASSESSOR_SLOTS,
   SAMPLE_AT2_NOTES,
   SAMPLE_AT2_TAGS,
   SAMPLE_AT3_REPORT,
@@ -175,15 +176,15 @@ export function createInitialState(): AppState {
           datasetScopeReliability:
             'Checked firewall and WAF logs from 28 December.',
           discrepancyAnalysis:
-            'Found SQL injection from 192.168.1.104 (EVT-106), SSH brute force from 203.0.113.88 (EVT-117), and an internal port scan from 10.20.99.50 (EVT-112).',
+            'Found SQL injection from 203.0.113.104 (EVT-106), SSH brute force from 203.0.113.88 (EVT-117), and an internal port scan from 10.20.99.50 (EVT-112).',
           remediationPlan:
-            'Block 192.168.1.104, 203.0.113.88, and 10.20.99.50 on the firewall.',
+            'Block 203.0.113.104, 203.0.113.88, and 10.20.99.50 on the firewall.',
           detectionRuleLessons: 'Keep monitoring failed logins.',
           executiveBriefDistribution: 'Email to IT support.',
         },
         verification: {
           mode: 'live_call',
-          bookedCallSlot: 'Thu 31 Dec · 14:00 AEDT — David Kowalski (TAE40122)',
+          bookedCallSlot: LIVE_ASSESSOR_SLOTS[1],
           promptResponses: {
             prompt1FalsePositive: 'Looked for unusual port numbers.',
             prompt2PriorityContainment: 'Block the scanning IPs.',
@@ -313,7 +314,7 @@ export function createInitialState(): AppState {
         usi: '4F9W2Q7N6Z',
         usiVerified: true,
         courseCode: 'ICTSS00149',
-        courseTitle: 'Cyber Security for Advanced Roles (Skill Set)',
+        courseTitle: 'Cyber Security for Intermediate Roles (Skill Set)',
         enrolmentType: 'B2C',
         paymentScheduleLabel: '$995 upfront',
         enrolledAt: '2026-08-18',

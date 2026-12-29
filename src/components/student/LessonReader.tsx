@@ -402,21 +402,36 @@ export const LessonReader: React.FC<{ section: LessonSection }> = ({
             <span />
           )}
 
-          <button
-            type="button"
-            data-testid="lesson-complete-next-btn"
-            onClick={() =>
-              markSectionCompleteAndAdvance(section.id, nextSection?.id)
-            }
-            className="inline-flex items-center gap-2 rounded-md bg-[#9FEF00] px-5 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#B2F52C]"
-          >
-            <span>
-              {nextSection
-                ? `${isSectionDone ? 'Next' : 'Mark Complete & Next'}: ${nextSection.code}`
-                : 'Finish Curriculum & Unlock Assessments'}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
-          </button>
+          <div className="flex flex-col items-end gap-1.5">
+            <button
+              type="button"
+              data-testid="lesson-complete-next-btn"
+              disabled={!challengeSolved && !isSectionDone}
+              onClick={() =>
+                markSectionCompleteAndAdvance(section.id, nextSection?.id)
+              }
+              className={`inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-xs font-semibold transition-colors ${
+                challengeSolved || isSectionDone
+                  ? 'bg-[#9FEF00] text-[#0F172A] hover:bg-[#B2F52C]'
+                  : 'cursor-not-allowed border border-[#263348] bg-[#1A2332] text-[#6E7F9B]'
+              }`}
+            >
+              <span>
+                {nextSection
+                  ? `${isSectionDone ? 'Next' : 'Mark Complete & Next'}: ${nextSection.code}`
+                  : 'Finish Curriculum & Unlock Assessments'}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+            {!challengeSolved && !isSectionDone && (
+              <span
+                data-testid="lesson-gate-hint"
+                className="font-mono text-[11px] text-[#6E7F9B]"
+              >
+                Solve the section check above to mark complete &amp; continue
+              </span>
+            )}
+          </div>
         </footer>
       </article>
 

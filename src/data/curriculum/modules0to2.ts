@@ -6,7 +6,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
     id: 'mod-0',
     code: 'MODULE 0',
     title: 'Unit Orientation & Workplace Brief',
-    nominalHours: 4,
+    nominalHours: 3,
     sections: [
       {
         id: 'sec-0-1',
@@ -14,7 +14,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
         code: '0.1',
         title: 'Portside Freight Systems & Network Architecture',
         readMinutes: 15,
-        nominalHours: 2,
+        nominalHours: 1.5,
         sectionType: 'Case Study',
         pcMapping: 'PC 1.2 · Unit Context',
         summary:
@@ -111,7 +111,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
         code: '0.2',
         title: 'Study Plan, Evidence Rules & Workplace Policies',
         readMinutes: 15,
-        nominalHours: 2,
+        nominalHours: 1.5,
         sectionType: 'Core Theory',
         pcMapping: 'Elements 1, 2 & 3 Overview',
         summary:
@@ -123,7 +123,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
             heading: 'How this 50-hour Diploma unit is assessed',
             paragraphs: [
               'Vocational competency in ICTCYS407 is not a multiple-choice trivia test. Under the ICT Information and Communications Technology Training Package, you must demonstrate both technical knowledge (legislation, security appliances, SIEM/data-recognition tools, troubleshooting, DDoS, SQLi, Wi-Fi threats, and business impact) and practical execution across router, firewall, and system logs.',
-              'Work sequentially through Modules 0 to 6 (~36 hours of guided technical reading, raw log breakdowns, and inline lab checks), then complete the four formal assessment tasks (~14 hours): AT1 Written Knowledge Portfolio (10 questions), AT2 Multi-Source SIEM Workbench (45 raw events), AT3 Formal Threat Intelligence & Incident Report, and AT4 Oral/Walkthrough Verification.',
+              'Work sequentially through Modules 0 to 6 (~44 hours of guided technical reading, raw log breakdowns, and inline lab checks), then complete the four formal assessment tasks (~6 hours): AT1 Written Knowledge Portfolio (10 questions), AT2 Multi-Source SIEM Workbench (45 raw events), AT3 Formal Threat Intelligence & Incident Report, and AT4 Oral/Walkthrough Verification.',
             ],
           },
           {
@@ -196,7 +196,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
     id: 'mod-1',
     code: 'MODULE 1',
     title: 'Governance, Australian Privacy Law & Scoping',
-    nominalHours: 7,
+    nominalHours: 6,
     sections: [
       {
         id: 'sec-1-1',
@@ -204,7 +204,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
         code: '1.1',
         title: 'Privacy Act 1988, APPs & Notifiable Data Breaches',
         readMinutes: 20,
-        nominalHours: 2.5,
+        nominalHours: 2,
         sectionType: 'Core Theory',
         pcMapping: 'PC 1.1 · KE Legislative Requirements',
         summary:
@@ -271,7 +271,7 @@ export const MODULES_0_TO_2: CurriculumModule[] = [
         code: '1.2',
         title: 'Pre-Ingest Scrubbing & Field Classification',
         readMinutes: 20,
-        nominalHours: 2.5,
+        nominalHours: 2,
         sectionType: 'Interactive Lab',
         pcMapping: 'PC 1.1, 1.4',
         summary:
@@ -410,7 +410,7 @@ $ sha256sum portside_20261228_0200Z.jsonl > portside_20261228_0200Z.jsonl.sha256
     id: 'mod-2',
     code: 'MODULE 2',
     title: 'Security Equipment, Log Sources & Ingestion',
-    nominalHours: 10,
+    nominalHours: 9,
     sections: [
       {
         id: 'sec-2-1',
@@ -547,7 +547,7 @@ $ sha256sum portside_20261228_0200Z.jsonl > portside_20261228_0200Z.jsonl.sha256
         code: '2.3',
         title: 'Web/WAF, API Gateways & Corporate Wi-Fi Controllers',
         readMinutes: 20,
-        nominalHours: 2.5,
+        nominalHours: 2,
         sectionType: 'Technical Deep-Dive',
         pcMapping: 'PC 1.2, 1.4 · KE Wi-Fi & Web Equipment',
         summary:
@@ -594,7 +594,7 @@ $ sha256sum portside_20261228_0200Z.jsonl > portside_20261228_0200Z.jsonl.sha256
         code: '2.4',
         title: 'Ingestion, Normalisation & Dataset Creation',
         readMinutes: 25,
-        nominalHours: 2.5,
+        nominalHours: 2,
         sectionType: 'Interactive Lab',
         pcMapping: 'PC 1.4, 2.1',
         summary:
