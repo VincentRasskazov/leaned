@@ -17,6 +17,7 @@ const AppShell: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [
     state.activeView,
+    state.studentWorkspace.activePortalTab,
     state.studentWorkspace.activeMode,
     state.studentWorkspace.activeSectionId,
     state.studentWorkspace.activeAssessmentTab,

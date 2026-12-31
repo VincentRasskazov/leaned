@@ -93,8 +93,8 @@ export const LessonReader: React.FC<{ section: LessonSection }> = ({
         {/* Section Header */}
         <header className="border-b border-[#263348] pb-6">
           <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
-            <span className="text-[#9FEF00]">
-              {parentModule?.code} · SECTION {section.code}
+            <span className="text-[#CAD2E2]">
+              Module {parentModule?.index} · Section {section.code}
             </span>
             <span className="text-[#3A4D6B]">|</span>
             <span className="text-[#A4B1CD]">{section.sectionType}</span>
@@ -211,20 +211,20 @@ export const LessonReader: React.FC<{ section: LessonSection }> = ({
                   ? 'border-l-[#9FEF00]'
                   : block.variant === 'compliance'
                     ? 'border-l-[#FFAF00]'
-                    : 'border-l-[#38BDF8]';
+                    : 'border-l-[#3A4D6B]';
               const tagLabel =
                 block.variant === 'practice'
-                  ? 'IN PRACTICE'
+                  ? 'In practice'
                   : block.variant === 'compliance'
-                    ? 'COMPLIANCE CONTEXT'
-                    : 'TECHNICAL NOTE';
+                    ? 'Compliance context'
+                    : 'Technical note';
 
               return (
                 <div
                   key={idx}
-                  className={`rounded-r-lg border border-[#263348] border-l-2 ${borderCol} bg-[#1A2332] px-5 py-4`}
+                  className={`border-l-2 ${borderCol} bg-[#141D2B] px-5 py-4`}
                 >
-                  <div className="font-mono text-[10px] font-semibold text-[#6E7F9B]">
+                  <div className="text-xs font-medium text-[#6E7F9B]">
                     {tagLabel}
                   </div>
                   <div className="mt-0.5 text-sm font-semibold text-[#F1F5F9]">
@@ -258,12 +258,12 @@ export const LessonReader: React.FC<{ section: LessonSection }> = ({
           className="mt-12 rounded-lg border border-[#263348] bg-[#1A2332] p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[#9FEF00]">
-              <Flag className="h-3.5 w-3.5" strokeWidth={2} />
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#F1F5F9]">
+              <Flag className="h-3.5 w-3.5 text-[#9FEF00]" strokeWidth={2} />
               <span>
                 {section.challenge.mode === 'flag'
-                  ? 'HANDS-ON FLAG CHECK'
-                  : 'SECTION KNOWLEDGE CHECK'}
+                  ? 'Hands-on flag check'
+                  : 'Section knowledge check'}
               </span>
             </div>
             {challengeSolved && (
@@ -363,7 +363,7 @@ export const LessonReader: React.FC<{ section: LessonSection }> = ({
                 </form>
 
                 {showHint && (
-                  <p className="mt-2.5 text-xs text-[#38BDF8]">
+                  <p className="mt-2.5 text-xs text-[#CAD2E2]">
                     Hint: {chal.hint}
                   </p>
                 )}
@@ -442,8 +442,8 @@ export const LessonReader: React.FC<{ section: LessonSection }> = ({
           className="sticky top-24 hidden w-52 shrink-0 2xl:block"
         >
           <div className="border-l border-[#263348] pl-4">
-            <div className="font-mono text-[11px] font-semibold text-[#6E7F9B]">
-              ON THIS PAGE
+            <div className="text-xs font-semibold text-[#6E7F9B]">
+              On this page
             </div>
             <ul className="mt-2.5 space-y-2 text-xs text-[#A4B1CD]">
               {anchors.map((a) => (

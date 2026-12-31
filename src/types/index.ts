@@ -1,5 +1,11 @@
 export type ViewId = 'storefront' | 'student' | 'trainer' | 'rto-admin';
 
+export type StudentPortalTab = 'overview' | 'coursework' | 'results' | 'requests';
+
+export type TrainerPortalTab = 'queue' | 'messages' | 'matrix';
+
+export type RtoAdminTab = 'register' | 'mapping' | 'governance' | 'audit';
+
 export type UserRole = 'guest' | 'student' | 'trainer' | 'rto-admin';
 
 export interface SessionUser {
@@ -390,9 +396,68 @@ export interface AuditTrailEntry {
   detail: string;
 }
 
+export interface AssessorMessage {
+  id: string;
+  studentId: string;
+  studentName: string;
+  senderRole: 'student' | 'trainer';
+  senderName: string;
+  body: string;
+  timestamp: string;
+}
+
+export interface ReasonableAdjustmentRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  category: string;
+  notes: string;
+  status: 'Active' | 'Completed';
+  createdAt: string;
+}
+
+export interface RplCreditRequest {
+  id: string;
+  studentId: string;
+  studentName: string;
+  requestType: 'Credit Transfer' | 'RPL';
+  unitCode: string;
+  evidenceRef: string;
+  notes: string;
+  status: 'Pending' | 'Approved' | 'Declined';
+  createdAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+}
+
+export interface ComplaintAppealRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  category: 'Assessment Appeal' | 'Service Complaint';
+  subject: string;
+  details: string;
+  status: 'Open' | 'Acknowledged' | 'Resolved';
+  slaDaysRemaining: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AssessorMatrixEntry {
+  id: string;
+  name: string;
+  credential: string;
+  role: string;
+  unitsMapped: string[];
+  industryCurrencyLog: string;
+  pdRecord: string;
+  lastVerified: string;
+}
+
 export type AssessmentTaskTab = 'at1' | 'at2' | 'at3' | 'at4';
 
 export interface StudentWorkspaceState {
+  activePortalTab: StudentPortalTab;
   activeMode: 'curriculum' | 'assessments';
   activeSectionId: string;
   activeAssessmentTab: AssessmentTaskTab;
@@ -424,5 +489,9 @@ export interface AppState {
   roster: StudentRosterRecord[];
   enquiries: EnquiryRecord[];
   auditTrail: AuditTrailEntry[];
+  messages: AssessorMessage[];
+  reasonableAdjustments: ReasonableAdjustmentRequest[];
+  rplRequests: RplCreditRequest[];
+  complaintsAppeals: ComplaintAppealRecord[];
   lastStarsSyncAt: string | null;
 }

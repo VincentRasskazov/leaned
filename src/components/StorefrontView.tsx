@@ -9,13 +9,15 @@ import {
   VERIFIED_VET_UNITS,
 } from '../data/vetData';
 import type { StudentRosterRecord } from '../types';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 function formatAud(amount: number): string {
   return `$${amount.toLocaleString('en-AU')}`;
 }
 
 export const StorefrontView: React.FC = () => {
-  const { setActiveView, enrolStudent, submitEnquiry } = useAppState();
+  const { setActiveView, openStudentCoursework, enrolStudent, submitEnquiry } =
+    useAppState();
 
   const [pricingMode, setPricingMode] = useState<'B2C' | 'B2B'>('B2C');
   const [b2bSeats, setB2bSeats] = useState<number>(6);
@@ -39,6 +41,9 @@ export const StorefrontView: React.FC = () => {
   const [enqEmail, setEnqEmail] = useState('');
   const [enqPhone, setEnqPhone] = useState('');
   const [enqSubmitted, setEnqSubmitted] = useState(false);
+
+  useEscapeKey(checkoutOpen, () => setCheckoutOpen(false));
+  useEscapeKey(enquiryOpen, () => setEnquiryOpen(false));
 
   const b2bDiscountRate = b2bSeats >= 15 ? 0.15 : b2bSeats > 5 ? 0.1 : 0;
   const b2bPerSeat = Math.round(
@@ -65,9 +70,9 @@ export const StorefrontView: React.FC = () => {
       setCheckoutError('Enter both full name and email address.');
       return;
     }
-    if (!/^[A-Z0-9]{10}$/.test(cleanedUsi)) {
+    if (!/^[A-Z0-9]{10}$/.test(cleanedUsi) && !/^DEMO-USI-\d{2}$/.test(cleanedUsi)) {
       setCheckoutError(
-        'USI must follow the 10-character alphanumeric format.',
+        'USI must follow the 10-character alphanumeric format (e.g. DEMOUSI099).',
       );
       return;
     }
@@ -174,7 +179,7 @@ export const StorefrontView: React.FC = () => {
               <button
                 type="button"
                 data-testid="hero-preview-lab-btn"
-                onClick={() => setActiveView('student')}
+                onClick={() => openStudentCoursework()}
                 className="rounded-md border border-[#263348] bg-[#1A2332] px-5 py-2.5 text-sm font-medium text-[#E2E8F0] transition-colors hover:border-[#3E5272] hover:bg-[#1E2A3B]"
               >
                 Explore ICTCYS407 Academy &amp; Lab
@@ -435,7 +440,7 @@ export const StorefrontView: React.FC = () => {
                           <button
                             type="button"
                             data-testid="unit-preview-lab-btn"
-                            onClick={() => setActiveView('student')}
+                            onClick={() => openStudentCoursework()}
                             className="shrink-0 font-mono text-xs font-semibold text-[#9FEF00] hover:underline"
                           >
                             Launch Unit →
@@ -463,7 +468,7 @@ export const StorefrontView: React.FC = () => {
           <div className="mt-12 flex flex-col justify-between gap-4 rounded-lg border border-[#263348] bg-[#1A2332] p-5 sm:flex-row sm:items-center">
             <div>
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <span className="font-mono text-xs font-semibold text-[#38BDF8]">
+                <span className="font-mono text-xs font-semibold text-[#CAD2E2]">
                   {SKILL_SET_INFO.code}
                 </span>
                 <span className="text-sm font-semibold text-[#F1F5F9]">
@@ -510,7 +515,7 @@ export const StorefrontView: React.FC = () => {
                 setEnqSubmitted(false);
                 setEnquiryOpen(true);
               }}
-              className="text-xs font-medium text-[#38BDF8] hover:text-white"
+              className="text-xs font-medium text-[#CAD2E2] hover:text-white"
             >
               Enquire or request syllabus pack
             </button>
@@ -641,8 +646,8 @@ export const StorefrontView: React.FC = () => {
                     </label>
                     <button
                       type="button"
-                      onClick={() => setEnrolUsi('4K8M2P9Q7R')}
-                      className="text-xs text-[#38BDF8] hover:underline"
+                      onClick={() => setEnrolUsi('DEMOUSI099')}
+                      className="text-xs text-[#CAD2E2] hover:text-white hover:underline"
                     >
                       Fill sample format
                     </button>

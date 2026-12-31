@@ -26,6 +26,7 @@ import {
   exportSiemDatasetCsv,
   exportSiemDatasetJson,
 } from '../../utils/downloads';
+import { useEscapeKey } from '../../utils/useEscapeKey';
 import { TechnicalDiagram } from '../diagrams/TechnicalDiagrams';
 
 type RefTabId = 'network' | 'changes' | 'policies' | 'timesync';
@@ -92,6 +93,9 @@ export const At2SiemWorkbench: React.FC = () => {
   );
   const [refDrawerTab, setRefDrawerTab] = useState<RefTabId | null>(null);
 
+  useEscapeKey(Boolean(inspectedEvent), () => setInspectedEvent(null));
+  useEscapeKey(Boolean(refDrawerTab), () => setRefDrawerTab(null));
+
   // Time-sync converter state
   const [utcHourInput, setUtcHourInput] = useState('02:19');
 
@@ -146,16 +150,32 @@ export const At2SiemWorkbench: React.FC = () => {
       {/* Top Workbench Action Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#263348] pb-5">
         <div>
-          <div className="font-mono text-xs text-[#9FEF00]">
-            ASSESSMENT TASK 2 · MULTI-SOURCE SIEM WORKBENCH (45 CORRELATED EVENTS)
+          <div className="font-mono text-xs text-[#A4B1CD]">
+            Assessment Task 2 · Multi-Source SIEM Workbench (45 correlated events)
           </div>
           <h2 className="mt-1 text-xl font-bold text-[#F1F5F9]">
             Portside Freight Systems — Raw Telemetry Triage
           </h2>
-          <p className="mt-0.5 text-xs text-[#A4B1CD]">
-            Query raw events (`source:wlc`, `src:198.51.100.5`, `status:500`,
-            `port:22`), cross-check CAB tickets in the Reference Drawer, tag
-            threats/false-positives/anomalies, and export your dataset.
+          <p className="mt-1 text-xs leading-relaxed text-[#A4B1CD]">
+            Query raw events (
+            <code className="rounded bg-[#1A2332] px-1.5 py-0.5 font-mono text-[11px] text-[#E2E8F0]">
+              source:wlc
+            </code>
+            ,{' '}
+            <code className="rounded bg-[#1A2332] px-1.5 py-0.5 font-mono text-[11px] text-[#E2E8F0]">
+              src:198.51.100.5
+            </code>
+            ,{' '}
+            <code className="rounded bg-[#1A2332] px-1.5 py-0.5 font-mono text-[11px] text-[#E2E8F0]">
+              status:500
+            </code>
+            ,{' '}
+            <code className="rounded bg-[#1A2332] px-1.5 py-0.5 font-mono text-[11px] text-[#E2E8F0]">
+              port:22
+            </code>
+            ), cross-check CAB tickets in the Reference Drawer, tag threats,
+            false positives, and reliability gaps, and export your scoped
+            dataset.
           </p>
         </div>
 
@@ -164,34 +184,34 @@ export const At2SiemWorkbench: React.FC = () => {
             type="button"
             data-testid="open-ref-network-btn"
             onClick={() => openRefTab('network')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
           >
-            <Map className="h-3.5 w-3.5 text-[#9FEF00]" strokeWidth={1.75} />
+            <Map className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
             Network Map
           </button>
           <button
             type="button"
             data-testid="open-ref-changes-btn"
             onClick={() => openRefTab('changes')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
           >
-            <BookOpen className="h-3.5 w-3.5 text-[#38BDF8]" strokeWidth={1.75} />
+            <BookOpen className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
             Change Register &amp; Assets
           </button>
           <button
             type="button"
             data-testid="open-ref-policies-btn"
             onClick={() => openRefTab('policies')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
           >
-            <Shield className="h-3.5 w-3.5 text-[#FFAF00]" strokeWidth={1.75} />
+            <Shield className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
             Org Policies
           </button>
           <button
             type="button"
             data-testid="open-ref-timesync-btn"
             onClick={() => openRefTab('timesync')}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3 py-1.5 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
           >
             <Clock className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
             Time-Sync &amp; Notes
@@ -293,9 +313,9 @@ export const At2SiemWorkbench: React.FC = () => {
                 ws.eventNotes,
               );
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3 py-2 text-xs font-medium text-[#CAD2E2] hover:border-[#9FEF00] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3 py-2 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
           >
-            <Download className="h-3.5 w-3.5 text-[#9FEF00]" strokeWidth={1.75} />
+            <Download className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
             Export CSV
           </button>
           <button
@@ -309,9 +329,9 @@ export const At2SiemWorkbench: React.FC = () => {
                 ws.eventNotes,
               );
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3 py-2 text-xs font-medium text-[#CAD2E2] hover:border-[#38BDF8] hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3 py-2 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
           >
-            <Download className="h-3.5 w-3.5 text-[#38BDF8]" strokeWidth={1.75} />
+            <Download className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
             JSON
           </button>
         </div>
@@ -490,8 +510,8 @@ export const At2SiemWorkbench: React.FC = () => {
           <div className="flex h-full w-full max-w-xl flex-col border-l border-[#263348] bg-[#141D2B] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#263348] px-6 py-4">
               <div>
-                <div className="font-mono text-xs text-[#9FEF00]">
-                  RAW EVENT PAYLOAD · {inspectedEvent.id}
+                <div className="font-mono text-xs font-semibold text-[#F1F5F9]">
+                  Raw event payload · {inspectedEvent.id}
                 </div>
                 <div className="mt-0.5 font-mono text-xs text-[#A4B1CD]">
                   {inspectedEvent.device} · {inspectedEvent.utcTimestamp} ·{' '}
@@ -509,13 +529,13 @@ export const At2SiemWorkbench: React.FC = () => {
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto p-6">
-              <div className="grid grid-cols-2 gap-3 font-mono text-xs">
-                <div className="rounded border border-[#263348] bg-[#111927] p-3">
-                  <div className="text-[10px] text-[#6E7F9B]">SOURCE IP</div>
+              <div className="grid grid-cols-2 divide-x divide-[#263348] border-b border-[#263348] pb-4 font-mono text-xs">
+                <div className="pr-4">
+                  <div className="font-sans text-xs text-[#6E7F9B]">Source IP</div>
                   <div className="mt-0.5 text-white">{inspectedEvent.srcIp}</div>
                 </div>
-                <div className="rounded border border-[#263348] bg-[#111927] p-3">
-                  <div className="text-[10px] text-[#6E7F9B]">DESTINATION</div>
+                <div className="pl-4">
+                  <div className="font-sans text-xs text-[#6E7F9B]">Destination</div>
                   <div className="mt-0.5 text-white">
                     {inspectedEvent.dstIp}:{inspectedEvent.port}
                   </div>
@@ -730,7 +750,7 @@ export const At2SiemWorkbench: React.FC = () => {
                               <td className="whitespace-nowrap px-3 py-2 font-mono text-white">
                                 {a.ip}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 font-mono text-[#38BDF8]">
+                              <td className="whitespace-nowrap px-3 py-2 font-mono text-[#E2E8F0]">
                                 {a.hostname}
                               </td>
                               <td className="whitespace-nowrap px-3 py-2 font-mono">
@@ -773,9 +793,9 @@ export const At2SiemWorkbench: React.FC = () => {
 
               {refDrawerTab === 'timesync' && (
                 <div className="space-y-5">
-                  <div className="rounded-lg border border-[#263348] bg-[#1A2332] p-4">
-                    <div className="font-mono text-xs font-semibold text-[#9FEF00]">
-                      UTC ↔ AUSTRALIAN LOCAL TIME CONVERTER
+                  <div className="border-b border-[#263348] pb-5">
+                    <div className="text-sm font-semibold text-[#F1F5F9]">
+                      UTC to Australian local time converter
                     </div>
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
                       <div>
@@ -789,19 +809,19 @@ export const At2SiemWorkbench: React.FC = () => {
                           className="mt-1 w-full rounded border border-[#263348] bg-[#111927] px-3 py-1.5 font-mono text-xs text-white focus:border-[#9FEF00] focus:outline-none"
                         />
                       </div>
-                      <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-                        <div className="text-[10px] text-[#6E7F9B]">
+                      <div className="pt-1">
+                        <div className="text-xs text-[#6E7F9B]">
                           Sydney (Dec Daylight Saving)
                         </div>
-                        <div className="mt-0.5 font-mono text-xs text-white">
+                        <div className="mt-1 font-mono text-xs text-white">
                           {convertedTime.aedt}
                         </div>
                       </div>
-                      <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-                        <div className="text-[10px] text-[#6E7F9B]">
+                      <div className="pt-1">
+                        <div className="text-xs text-[#6E7F9B]">
                           Standard AEST (UTC+10)
                         </div>
-                        <div className="mt-0.5 font-mono text-xs text-white">
+                        <div className="mt-1 font-mono text-xs text-white">
                           {convertedTime.aest}
                         </div>
                       </div>

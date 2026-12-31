@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useAppState } from '../context/AppStateContext';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface LoginModalProps {
   open: boolean;
@@ -11,6 +12,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onClose }) => {
   const { loginAsDemoRole, loginWithForm } = useAppState();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  useEscapeKey(open, onClose);
 
   if (!open) return null;
 

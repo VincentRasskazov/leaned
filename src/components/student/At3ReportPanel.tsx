@@ -78,8 +78,8 @@ export const At3ReportPanel: React.FC = () => {
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#263348] pb-5">
         <div>
-          <div className="font-mono text-xs text-[#9FEF00]">
-            ASSESSMENT TASK 3 · FORMAL THREAT INTELLIGENCE &amp; INCIDENT REPORT
+          <div className="font-mono text-xs text-[#A4B1CD]">
+            Assessment Task 3 · Threat Intelligence &amp; Incident Report
           </div>
           <h2 className="mt-1 text-xl font-bold text-[#F1F5F9]">
             Structured Post-Incident Report &amp; Executive Brief
@@ -101,23 +101,23 @@ export const At3ReportPanel: React.FC = () => {
               ws.eventTags,
             );
           }}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#1A2332] px-3.5 py-2 text-xs font-medium text-[#CAD2E2] hover:border-[#9FEF00] hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#263348] bg-[#141D2B] px-3.5 py-2 text-xs font-medium text-[#CAD2E2] hover:border-[#3E5272] hover:text-white"
         >
-          <Download className="h-3.5 w-3.5 text-[#9FEF00]" strokeWidth={1.75} />
+          <Download className="h-3.5 w-3.5 text-[#A4B1CD]" strokeWidth={1.75} />
           Export Report (.md)
         </button>
       </div>
 
       {/* Auto-linked AT2 Tagged Events Strip */}
-      <div className="mt-6 rounded-lg border border-[#263348] bg-[#141D2B] p-4">
+      <div className="border-b border-[#263348] py-4">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-[#E2E8F0]">
-            Your Classified AT2 Events ({taggedList.length})
+            Your classified AT2 events ({taggedList.length})
           </span>
           <button
             type="button"
             onClick={() => setAssessmentTab('at2')}
-            className="font-mono text-[#38BDF8] hover:underline"
+            className="font-mono text-[#CAD2E2] hover:text-white hover:underline"
           >
             Edit in SIEM Workbench →
           </button>
@@ -148,14 +148,11 @@ export const At3ReportPanel: React.FC = () => {
       </div>
 
       {/* 5 Structured Report Sections */}
-      <div className="mt-6 space-y-6">
+      <div className="divide-y divide-[#263348]">
         {sections.map((sec) => {
           const val = ws.triageReport[sec.key];
           return (
-            <div
-              key={sec.key}
-              className="rounded-lg border border-[#263348] bg-[#1A2332] p-5"
-            >
+            <div key={sec.key} className="py-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <label
                   htmlFor={`at3-${sec.key}`}
@@ -189,7 +186,7 @@ export const At3ReportPanel: React.FC = () => {
                   });
                 }}
                 placeholder={sec.placeholder}
-                className="mt-3 w-full rounded-md border border-[#263348] bg-[#111927] p-3.5 text-sm leading-relaxed text-[#F1F5F9] placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
+                className="mt-3 w-full rounded-md border border-[#263348] bg-[#141D2B] p-3.5 text-sm leading-relaxed text-[#F1F5F9] placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
               />
             </div>
           );

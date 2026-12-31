@@ -72,9 +72,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
 
   const breadcrumb =
     state.activeView === 'student'
-      ? state.studentWorkspace.activeMode === 'assessments'
-        ? `ICT50220 / ICTCYS407 / ${state.studentWorkspace.activeAssessmentTab.toUpperCase()}`
-        : 'ICT50220 / ICTCYS407 / Academy'
+      ? state.studentWorkspace.activePortalTab === 'overview'
+        ? 'ICT50220 / Overview'
+        : state.studentWorkspace.activePortalTab === 'results'
+          ? 'ICT50220 / Results & Feedback'
+          : state.studentWorkspace.activePortalTab === 'requests'
+            ? 'ICT50220 / Requests & Records'
+            : state.studentWorkspace.activeMode === 'assessments'
+              ? `ICT50220 / ICTCYS407 / ${state.studentWorkspace.activeAssessmentTab.toUpperCase()}`
+              : 'ICT50220 / ICTCYS407 / Academy'
       : state.activeView === 'trainer'
         ? 'Assessor Desk / ICTCYS407'
         : 'Partner RTO Compliance Hub';
@@ -86,11 +92,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
         ? 'David Kowalski (TAE40122)'
         : 'Priya Nair';
 
-  const userDisplay = state.sessionUser?.name
-    ? state.sessionUser.credential && state.activeView === 'trainer'
-      ? `${state.sessionUser.name} (${state.sessionUser.credential})`
-      : state.sessionUser.name
-    : defaultUserLabel;
+  const userDisplay =
+    state.sessionUser?.name && state.sessionUser.role === state.activeView
+      ? state.sessionUser.credential && state.activeView === 'trainer'
+        ? `${state.sessionUser.name} (${state.sessionUser.credential})`
+        : state.sessionUser.name
+      : defaultUserLabel;
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#263348] bg-[#141D2B]">
@@ -116,7 +123,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenLogin }) => {
             type="button"
             data-testid="portal-login-btn"
             onClick={onOpenLogin}
-            className="text-xs font-medium text-[#38BDF8] transition-colors hover:text-white"
+            className="text-xs font-medium text-[#CAD2E2] transition-colors hover:text-white"
           >
             Switch account
           </button>

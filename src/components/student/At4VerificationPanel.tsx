@@ -105,8 +105,8 @@ export const At4VerificationPanel: React.FC<{
       className="mx-auto max-w-[880px] px-5 py-8 sm:px-8"
     >
       <div className="border-b border-[#263348] pb-5">
-        <div className="font-mono text-xs text-[#9FEF00]">
-          ASSESSMENT TASK 4 · PRACTICAL VERIFICATION &amp; AUTHENTICITY CHECK
+        <div className="font-mono text-xs text-[#A4B1CD]">
+          Assessment Task 4 · Practical Verification &amp; Authenticity Check
         </div>
         <h2 className="mt-1 text-xl font-bold text-[#F1F5F9]">
           Oral / Walkthrough Verification &amp; Final Submission
@@ -120,12 +120,12 @@ export const At4VerificationPanel: React.FC<{
       </div>
 
       {/* Step A: Walkthrough vs Live Assessor Call */}
-      <div className="mt-6 rounded-lg border border-[#263348] bg-[#1A2332] p-5">
+      <div className="border-b border-[#263348] py-6">
         <h3 className="text-sm font-semibold text-[#F1F5F9]">
-          1. Select Identity &amp; Walkthrough Verification Method
+          1. Select identity &amp; walkthrough verification method
         </h3>
 
-        <div className="mt-3 inline-flex w-full rounded-md border border-[#263348] bg-[#111927] p-1">
+        <div className="mt-3 inline-flex w-full rounded-md border border-[#263348] bg-[#141D2B] p-1">
           <button
             type="button"
             data-testid="verify-mode-walkthrough"
@@ -167,7 +167,7 @@ export const At4VerificationPanel: React.FC<{
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#38BDF8] hover:text-white"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#CAD2E2] hover:text-white"
                 >
                   <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
                   Upload local .mp4 / .webm
@@ -186,7 +186,7 @@ export const At4VerificationPanel: React.FC<{
             ) : (
               <div
                 data-testid="walkthrough-preview-card"
-                className="rounded-md border border-[#263348] bg-[#111927] p-4"
+                className="rounded-md border border-[#263348] bg-[#141D2B] p-4"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-2 font-mono text-[#F1F5F9]">
@@ -254,7 +254,7 @@ export const At4VerificationPanel: React.FC<{
                 >
                   <span className="inline-flex items-center gap-2">
                     <Calendar
-                      className="h-3.5 w-3.5 text-[#38BDF8]"
+                      className="h-3.5 w-3.5 text-[#A4B1CD]"
                       strokeWidth={1.75}
                     />
                     {slot}
@@ -270,10 +270,10 @@ export const At4VerificationPanel: React.FC<{
       </div>
 
       {/* Step B: 3 Oral Defence Preparation Prompts */}
-      <div className="mt-6 rounded-lg border border-[#263348] bg-[#1A2332] p-5 space-y-4">
+      <div className="space-y-4 border-b border-[#263348] py-6">
         <div>
           <h3 className="text-sm font-semibold text-[#F1F5F9]">
-            2. Verbal Defence Preparation Notes
+            2. Verbal defence preparation notes
           </h3>
           <p className="mt-0.5 text-xs text-[#A4B1CD]">
             Prepare concise notes on the three verification questions your
@@ -298,7 +298,7 @@ export const At4VerificationPanel: React.FC<{
               updateVerificationPrompt('prompt1FalsePositive', e.target.value)
             }
             placeholder="Cite Asset Register hostname + CAB ticket ID and UTC window..."
-            className="w-full rounded-md border border-[#263348] bg-[#111927] p-2.5 text-xs text-white placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
+            className="w-full rounded-md border border-[#263348] bg-[#141D2B] p-2.5 text-xs text-white placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
           />
         </div>
 
@@ -322,7 +322,7 @@ export const At4VerificationPanel: React.FC<{
               )
             }
             placeholder="Explain your P1 triage priority rationale..."
-            className="w-full rounded-md border border-[#263348] bg-[#111927] p-2.5 text-xs text-white placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
+            className="w-full rounded-md border border-[#263348] bg-[#141D2B] p-2.5 text-xs text-white placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
           />
         </div>
 
@@ -343,53 +343,54 @@ export const At4VerificationPanel: React.FC<{
               updateVerificationPrompt('prompt3ChainOfCustody', e.target.value)
             }
             placeholder="Note dc-syd-01 +192s offset, record_id dedup, and read-only export..."
-            className="w-full rounded-md border border-[#263348] bg-[#111927] p-2.5 text-xs text-white placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
+            className="w-full rounded-md border border-[#263348] bg-[#141D2B] p-2.5 text-xs text-white placeholder-[#6E7F9B] focus:border-[#9FEF00] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Step C: Portfolio Readiness + Authenticity Declaration + Submit */}
-      <div className="mt-6 rounded-lg border border-[#263348] bg-[#1A2332] p-5 space-y-4">
-        <div className="grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-4">
-          <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-            <div className="text-[10px] text-[#6E7F9B]">AT1 (20+ WORDS)</div>
-            <div
-              className={`mt-0.5 ${
+      <div className="space-y-5 py-6">
+        <dl className="grid grid-cols-2 divide-y divide-[#263348] border-b border-[#263348] pb-4 text-xs sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="pb-2.5 sm:pr-4 sm:pb-0">
+            <dt className="text-[#6E7F9B]">AT1 drafted (20+ words)</dt>
+            <dd
+              className={`mt-0.5 font-mono ${
                 at1DraftedQuestions.length >= 9
                   ? 'text-[#9FEF00]'
                   : 'text-[#FFAF00]'
               }`}
             >
               {at1DraftedQuestions.length} / 10 drafted
-            </div>
+            </dd>
           </div>
-          <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-            <div className="text-[10px] text-[#6E7F9B]">AT2 THREATS</div>
-            <div className="mt-0.5 text-white">{threatTagCount} tagged</div>
+          <div className="pb-2.5 sm:px-4 sm:pb-0">
+            <dt className="text-[#6E7F9B]">AT2 threats tagged</dt>
+            <dd className="mt-0.5 font-mono text-white">{threatTagCount}</dd>
           </div>
-          <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-            <div className="text-[10px] text-[#6E7F9B]">AT3 REPORT</div>
-            <div className="mt-0.5 text-white">{at3TotalLen} chars</div>
+          <div className="pt-2.5 sm:px-4 sm:pt-0">
+            <dt className="text-[#6E7F9B]">AT3 report length</dt>
+            <dd className="mt-0.5 font-mono text-white">{at3TotalLen} chars</dd>
           </div>
-          <div className="rounded border border-[#263348] bg-[#111927] p-2.5">
-            <div className="text-[10px] text-[#6E7F9B]">AT4 VERIFY</div>
-            <div className="mt-0.5 text-white">
+          <div className="pt-2.5 sm:pl-4 sm:pt-0">
+            <dt className="text-[#6E7F9B]">AT4 verification</dt>
+            <dd className="mt-0.5 font-mono text-white">
               {verificationReady
                 ? `Ready (${promptsReadyCount}/3 notes)`
                 : 'Pending'}
-            </div>
+            </dd>
           </div>
-        </div>
+        </dl>
 
         {qualityWarnings.length > 0 && (
           <div
             data-testid="at4-readiness-warning"
-            className="rounded-md border border-[#FFAF00]/40 bg-[#FFAF00]/10 p-3.5 text-xs text-[#FFAF00]"
+            className="border-l-2 border-[#FFAF00] bg-[#141D2B] px-4 py-3 text-xs text-[#FFAF00]"
           >
-            <div className="font-mono text-[11px] font-semibold">
-              PORTFOLIO COMPLETENESS NOTICE (MAY TRIGGER NOT YET SATISFACTORY)
+            <div className="font-semibold">
+              Portfolio completeness notice (incomplete evidence may result in
+              Not Yet Satisfactory)
             </div>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#FCD34D]">
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#CAD2E2]">
               {qualityWarnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}
@@ -397,7 +398,7 @@ export const At4VerificationPanel: React.FC<{
           </div>
         )}
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#263348] bg-[#111927] p-3.5 text-xs leading-relaxed text-[#A4B1CD]">
+        <label className="flex cursor-pointer items-start gap-3 border-t border-b border-[#263348] py-4 text-xs leading-relaxed text-[#A4B1CD]">
           <input
             type="checkbox"
             data-testid="authenticity-checkbox"
@@ -410,9 +411,10 @@ export const At4VerificationPanel: React.FC<{
               Student Authenticity Declaration:
             </strong>{' '}
             I declare that all responses across AT1, AT2, AT3, and AT4 are my
-            own genuine work. Automated pre-screen tools assist assessors in
-            organising evidence telemetry, while all competency decisions are
-            made exclusively by a qualified human trainer and assessor.
+            own genuine work. Automated rubric checklists assist assessors in
+            verifying log IDs and required sections, while all competency
+            judgements are made exclusively by a qualified human trainer and
+            assessor.
           </span>
         </label>
 

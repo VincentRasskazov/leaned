@@ -25,6 +25,7 @@ import type {
   EnquiryRecord,
   EventTagStatus,
   StructuredTriageReport,
+  StudentPortalTab,
   StudentRosterRecord,
   SubmissionRecord,
   VerificationPrompts,
@@ -33,7 +34,7 @@ import type {
 } from '../types';
 import { analyseSubmission } from '../utils/markingAssistant';
 
-const STORAGE_KEY = 'lean_education_htb_state_v3';
+const STORAGE_KEY = 'lean_education_portal_state_v4';
 
 function formatAedtTimestamp(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -121,7 +122,10 @@ interface AppContextValue {
   // Storefront
   enrolStudent: (input: EnrolStudentInput) => StudentRosterRecord;
   submitEnquiry: (input: SubmitEnquiryInput) => EnquiryRecord;
-  // Student Curriculum
+  // Student Portal & Curriculum
+  setStudentPortalTab: (tab: StudentPortalTab) => void;
+  openStudentCoursework: (sectionId?: string) => void;
+  startResubmission: () => void;
   openCurriculumSection: (sectionId: string) => void;
   openAssessments: (tab?: AssessmentTaskTab) => void;
   setAssessmentTab: (tab: AssessmentTaskTab) => void;
@@ -131,6 +135,29 @@ interface AppContextValue {
   unlockAssessmentsDemo: () => void;
   prefillFullPortfolioDemo: () => void;
   tickStudentTimer: () => void;
+  // Student Support & Governance Workflows
+  sendMessage: (
+    senderRole: 'student' | 'trainer',
+    body: string,
+    targetStudentId?: string,
+  ) => void;
+  submitReasonableAdjustment: (category: string, notes: string) => void;
+  submitRplRequest: (input: {
+    requestType: 'Credit Transfer' | 'RPL';
+    unitCode: string;
+    evidenceRef: string;
+    notes: string;
+  }) => void;
+  reviewRplRequest: (id: string, status: 'Approved' | 'Declined') => void;
+  submitComplaintAppeal: (input: {
+    category: 'Assessment Appeal' | 'Service Complaint';
+    subject: string;
+    details: string;
+  }) => void;
+  updateComplaintAppealStatus: (
+    id: string,
+    status: 'Acknowledged' | 'Resolved',
+  ) => void;
   // AT1
   updateAt1Answer: (
     qId: At1QuestionId,
@@ -368,11 +395,50 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     return record;
   }, []);
 
+  const setStudentPortalTab = useCallback((tab: StudentPortalTab) => {
+    setState((prev) => ({
+      ...prev,
+      activeView: 'student',
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        activePortalTab: tab,
+      },
+    }));
+  }, []);
+
+  const openStudentCoursework = useCallback((sectionId?: string) => {
+    setState((prev) => ({
+      ...prev,
+      activeView: 'student',
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        activePortalTab: 'coursework',
+        activeMode: 'curriculum',
+        activeSectionId: sectionId ?? prev.studentWorkspace.activeSectionId,
+      },
+    }));
+  }, []);
+
+  const startResubmission = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      activeView: 'student',
+      studentWorkspace: {
+        ...prev.studentWorkspace,
+        activePortalTab: 'coursework',
+        activeMode: 'assessments',
+        assessmentUnlocked: true,
+        activeAssessmentTab: 'at1',
+      },
+    }));
+  }, []);
+
   const openCurriculumSection = useCallback((sectionId: string) => {
     setState((prev) => ({
       ...prev,
       studentWorkspace: {
         ...prev.studentWorkspace,
+        activePortalTab: 'coursework',
         activeMode: 'curriculum',
         activeSectionId: sectionId,
       },
@@ -386,6 +452,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         ...prev,
         studentWorkspace: {
           ...prev.studentWorkspace,
+          activePortalTab: 'coursework',
           activeMode: 'assessments',
           activeAssessmentTab: tab ?? prev.studentWorkspace.activeAssessmentTab,
         },
@@ -398,6 +465,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       ...prev,
       studentWorkspace: {
         ...prev.studentWorkspace,
+        activePortalTab: 'coursework',
         activeMode: 'assessments',
         activeAssessmentTab: tab,
       },
@@ -492,6 +560,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       activeView: 'student',
       studentWorkspace: {
         ...prev.studentWorkspace,
+        activePortalTab: 'coursework',
         completedSectionIds: ALL_SECTIONS.map((s) => s.id),
         challengeSolvedIds: ALL_SECTIONS.map((s) => s.challenge.id),
         assessmentUnlocked: true,
@@ -515,6 +584,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
       activeView: 'student',
       studentWorkspace: {
         ...prev.studentWorkspace,
+        activePortalTab: 'coursework',
         completedSectionIds: ALL_SECTIONS.map((s) => s.id),
         challengeSolvedIds: ALL_SECTIONS.map((s) => s.challenge.id),
         assessmentUnlocked: true,
@@ -1196,6 +1266,270 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
     }));
   }, []);
 
+  const resolveActiveStudent = (current: AppState) => {
+    const activeSessionStudent =
+      current.sessionUser?.role === 'student' ? current.sessionUser : null;
+    const matched = activeSessionStudent
+      ? current.roster.find(
+          (r) =>
+            r.email.toLowerCase() === activeSessionStudent.email.toLowerCase() ||
+            r.name.toLowerCase() === activeSessionStudent.name.toLowerCase(),
+        )
+      : current.roster.find((r) => r.id === 'stu-lachlan');
+    return {
+      id: matched?.id ?? 'stu-lachlan',
+      name: matched?.name ?? activeSessionStudent?.name ?? 'Lachlan Reid',
+    };
+  };
+
+  const sendMessage = useCallback(
+    (
+      senderRole: 'student' | 'trainer',
+      body: string,
+      targetStudentId?: string,
+    ) => {
+      const cleaned = body.trim();
+      if (!cleaned) return;
+      const timestamp = formatAedtTimestamp();
+      setState((prev) => {
+        const activeStudent = resolveActiveStudent(prev);
+        const rosterMatch = targetStudentId
+          ? prev.roster.find((r) => r.id === targetStudentId)
+          : undefined;
+        const studentId = rosterMatch?.id ?? activeStudent.id;
+        const studentName = rosterMatch?.name ?? activeStudent.name;
+        const senderName =
+          senderRole === 'trainer'
+            ? prev.sessionUser?.role === 'trainer'
+              ? `${prev.sessionUser.name} (${prev.sessionUser.credential ?? 'TAE40122'})`
+              : 'David Kowalski (TAE40122)'
+            : studentName;
+
+        return {
+          ...prev,
+          messages: [
+            ...prev.messages,
+            {
+              id: `MSG-${Date.now()}`,
+              studentId,
+              studentName,
+              senderRole,
+              senderName,
+              body: cleaned,
+              timestamp,
+            },
+          ],
+          auditTrail: [
+            {
+              id: `AUD-${Date.now()}`,
+              timestamp,
+              actor: senderName,
+              role: senderRole === 'trainer' ? 'Trainer / Assessor' : 'Student',
+              action: 'Portal Message Logged',
+              detail: `${senderName} sent a support message regarding ${studentName}.`,
+            },
+            ...prev.auditTrail,
+          ],
+        };
+      });
+    },
+    [],
+  );
+
+  const submitReasonableAdjustment = useCallback(
+    (category: string, notes: string) => {
+      const timestamp = formatAedtTimestamp();
+      setState((prev) => {
+        const activeStudent = resolveActiveStudent(prev);
+        return {
+          ...prev,
+          reasonableAdjustments: [
+            {
+              id: `RA-${Date.now()}`,
+              studentId: activeStudent.id,
+              studentName: activeStudent.name,
+              category: category.trim(),
+              notes: notes.trim(),
+              status: 'Active',
+              createdAt: timestamp,
+            },
+            ...prev.reasonableAdjustments,
+          ],
+          auditTrail: [
+            {
+              id: `AUD-${Date.now()}`,
+              timestamp,
+              actor: activeStudent.name,
+              role: 'Student',
+              action: 'Reasonable Adjustment Requested',
+              detail: `${activeStudent.name} requested reasonable adjustment: ${category.trim()}.`,
+            },
+            ...prev.auditTrail,
+          ],
+        };
+      });
+    },
+    [],
+  );
+
+  const submitRplRequest = useCallback(
+    (input: {
+      requestType: 'Credit Transfer' | 'RPL';
+      unitCode: string;
+      evidenceRef: string;
+      notes: string;
+    }) => {
+      const timestamp = formatAedtTimestamp();
+      setState((prev) => {
+        const activeStudent = resolveActiveStudent(prev);
+        return {
+          ...prev,
+          rplRequests: [
+            {
+              id: `RPL-${Date.now()}`,
+              studentId: activeStudent.id,
+              studentName: activeStudent.name,
+              requestType: input.requestType,
+              unitCode: input.unitCode,
+              evidenceRef: input.evidenceRef.trim(),
+              notes: input.notes.trim(),
+              status: 'Pending',
+              createdAt: timestamp,
+            },
+            ...prev.rplRequests,
+          ],
+          auditTrail: [
+            {
+              id: `AUD-${Date.now()}`,
+              timestamp,
+              actor: activeStudent.name,
+              role: 'Student',
+              action: `${input.requestType} Application Submitted`,
+              detail: `${activeStudent.name} submitted ${input.requestType} for ${input.unitCode} (${input.evidenceRef.trim()}).`,
+            },
+            ...prev.auditTrail,
+          ],
+        };
+      });
+    },
+    [],
+  );
+
+  const reviewRplRequest = useCallback(
+    (id: string, status: 'Approved' | 'Declined') => {
+      const timestamp = formatAedtTimestamp();
+      setState((prev) => {
+        const target = prev.rplRequests.find((r) => r.id === id);
+        if (!target) return prev;
+        const reviewer =
+          prev.sessionUser?.role === 'rto-admin'
+            ? prev.sessionUser.name
+            : 'Priya Nair';
+        return {
+          ...prev,
+          rplRequests: prev.rplRequests.map((r) =>
+            r.id === id
+              ? { ...r, status, reviewedBy: reviewer, reviewedAt: timestamp }
+              : r,
+          ),
+          auditTrail: [
+            {
+              id: `AUD-${Date.now()}`,
+              timestamp,
+              actor: reviewer,
+              role: 'Partner RTO Compliance',
+              action: `${target.requestType} ${status}`,
+              detail: `${status} ${target.requestType} for ${target.studentName} (${target.unitCode}).`,
+            },
+            ...prev.auditTrail,
+          ],
+        };
+      });
+    },
+    [],
+  );
+
+  const submitComplaintAppeal = useCallback(
+    (input: {
+      category: 'Assessment Appeal' | 'Service Complaint';
+      subject: string;
+      details: string;
+    }) => {
+      const timestamp = formatAedtTimestamp();
+      setState((prev) => {
+        const activeStudent = resolveActiveStudent(prev);
+        return {
+          ...prev,
+          complaintsAppeals: [
+            {
+              id: `CMP-${Date.now()}`,
+              studentId: activeStudent.id,
+              studentName: activeStudent.name,
+              category: input.category,
+              subject: input.subject.trim(),
+              details: input.details.trim(),
+              status: 'Open',
+              slaDaysRemaining: 10,
+              createdAt: timestamp,
+            },
+            ...prev.complaintsAppeals,
+          ],
+          auditTrail: [
+            {
+              id: `AUD-${Date.now()}`,
+              timestamp,
+              actor: activeStudent.name,
+              role: 'Student',
+              action: `${input.category} Lodged`,
+              detail: `${activeStudent.name} lodged ${input.category}: ${input.subject.trim()}.`,
+            },
+            ...prev.auditTrail,
+          ],
+        };
+      });
+    },
+    [],
+  );
+
+  const updateComplaintAppealStatus = useCallback(
+    (id: string, status: 'Acknowledged' | 'Resolved') => {
+      const timestamp = formatAedtTimestamp();
+      setState((prev) => {
+        const target = prev.complaintsAppeals.find((c) => c.id === id);
+        if (!target) return prev;
+        const reviewer =
+          prev.sessionUser?.role === 'rto-admin'
+            ? prev.sessionUser.name
+            : 'Priya Nair';
+        return {
+          ...prev,
+          complaintsAppeals: prev.complaintsAppeals.map((c) =>
+            c.id === id
+              ? {
+                  ...c,
+                  status,
+                  slaDaysRemaining: status === 'Resolved' ? 0 : c.slaDaysRemaining,
+                  updatedAt: timestamp,
+                }
+              : c,
+          ),
+          auditTrail: [
+            {
+              id: `AUD-${Date.now()}`,
+              timestamp,
+              actor: reviewer,
+              role: 'Partner RTO Compliance',
+              action: `${target.category} ${status}`,
+              detail: `Marked ${target.category} (${target.subject}) for ${target.studentName} as ${status}.`,
+            },
+            ...prev.auditTrail,
+          ],
+        };
+      });
+    },
+    [],
+  );
+
   return (
     <AppStateContext.Provider
       value={{
@@ -1206,6 +1540,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         resetDemoData,
         enrolStudent,
         submitEnquiry,
+        setStudentPortalTab,
+        openStudentCoursework,
+        startResubmission,
         openCurriculumSection,
         openAssessments,
         setAssessmentTab,
@@ -1215,6 +1552,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({
         unlockAssessmentsDemo,
         prefillFullPortfolioDemo,
         tickStudentTimer,
+        sendMessage,
+        submitReasonableAdjustment,
+        submitRplRequest,
+        reviewRplRequest,
+        submitComplaintAppeal,
+        updateComplaintAppealStatus,
         updateAt1Answer,
         setEventTag,
         setEventNote,

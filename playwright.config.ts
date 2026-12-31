@@ -7,7 +7,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4173/leaned/',
+    baseURL: 'http://127.0.0.1:4173/',
     trace: 'off',
   },
   projects: [
@@ -18,7 +18,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npx vite preview --host 127.0.0.1 --port 4173',
-    url: 'http://127.0.0.1:4173/leaned/',
+    url: 'http://127.0.0.1:4173/',
     reuseExistingServer: true,
     timeout: 30000,
   },

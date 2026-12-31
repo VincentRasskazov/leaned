@@ -2,15 +2,16 @@
 
 Interactive web platform for **Lean Education**, the cyber security vocational education arm of Sydney penetration testing firm Lean Security, structured for delivery under a Third-Party Arrangement with an Australian Registered Training Organisation (`[Partner RTO Name] (RTO #XXXXX)`).
 
-## Architecture & Unit Scope
+## Architecture & Feature Scope
 
-- **Curriculum (`src/data/curriculum/`):** Complete 7-module, 22-section technical academy for `ICTCYS407 — Gather, analyse and interpret threat data` (~50 nominal hours), anchored around simulated Sydney logistics operator **Portside Freight Systems Pty Ltd** (Alexandria HQ & AWS `ap-southeast-2`). Includes custom inline SVG network/pipeline/attack/risk diagrams (`src/components/diagrams/`) and inline interactive labs (`src/components/student/LessonWidgets.tsx`).
-- **4-Task Assessment Suite (`src/data/assessments/`, `src/components/student/`):**
-  - **AT1:** 10 short-answer & scenario written knowledge questions covering Australian privacy/NDB obligations, multi-tier sensors, SIEM/Suricata/YARA tooling, troubleshooting, SQLi, DDoS, Wi-Fi attacks, false positives/negatives, and business-function impact.
-  - **AT2:** 45-event unlabelled multi-source SIEM workbench across router NetFlow, perimeter firewall, WAF, API gateway, Linux SSH bastion, Windows AD Domain Controller, and 802.1X Wireless LAN Controller, with `key:value` query filtering, CSV/JSON dataset export, and slide-over Reference Drawers (Network Map, CAB Change Register, Org Policies, UTC/AEDT Time-Sync & Notes).
-  - **AT3:** 5-section Threat Intelligence & Incident Report builder with Markdown export.
-  - **AT4:** Walkthrough recording or 10-minute live assessor Q&A booking, 3 verbal defence prompts, and Student Authenticity Declaration.
-- **Assessor & Partner RTO Compliance (`TrainerView.tsx`, `RtoAdminView.tsx`, `markingAssistant.ts`):** Deterministic client-side pre-screen evaluator across AT1–AT4, mandatory human TAE40122 sign-off across Elements 1–3 and Overall Competency, line-by-line `ICTCYS407` Release 1 TAS Mapping Matrix modal, JSON Audit Bundle export, AQF register record preview (no NRT logo), ASQA Outcome Standard 1.5 validation sample export, and SMS/STARS sync validation.
+- **Storefront (`StorefrontView.tsx`):** `ICT50220` Diploma of Information Technology (Cyber Security) — 20 units (6 Core + 5 Group G Cyber Security Specialisation units including `ICTSAS526` + 9 electives) and stackable 5-unit Skill Set `ICTSS00149` (Cyber Security for Intermediate Roles). Supports B2C (Section 18 prepaid fee cap instalments) and B2B volume pricing, checkout syncing live to the Partner RTO Register, and course enquiries.
+- **Student Portal (`src/components/student/`):**
+  - **Overview:** Pathway unit progress, LLND & USI onboarding summary, printable HTML Training Plan download, and course notices.
+  - **Coursework & Labs:** Complete 7-module, 22-section technical academy for `ICTCYS407` (~50 nominal hours: 44 hrs guided coursework + 6 hrs formal assessments) anchored around simulated Sydney operator Portside Freight Systems Pty Ltd, with inline SVG diagrams (`src/components/diagrams/`), interactive labs (`LessonWidgets.tsx`), progression-gated section checks, and a 4-task formal assessment suite (AT1 10 written questions, AT2 45-event unlabelled SIEM workbench with CAB Change Register and CSV/JSON export, AT3 5-section Incident Report with Markdown export, AT4 walkthrough or live assessor call booking).
+  - **Results & Feedback:** Live-synced unit outcome, full attempt history with element-by-element outcomes and assessor feedback, working `Revise & Submit` resubmission flow, and viewable/printable AQF Statement of Attainment record upon issuance.
+  - **Requests & Records:** Direct assessor messaging, Reasonable Adjustment requests (Outcome Standards 1.4 / 2.6), Credit Transfer / RPL applications, and Complaints & Appeals lodgement (Outcome Standard 2.7).
+- **Trainer / Assessor Desk (`TrainerView.tsx`):** Tabbed workspace covering the Marking Queue (AT1–AT4 evidence review, deterministic Rubric Check draft, active Reasonable Adjustment banner, prior attempt history, and mandatory human TAE40122 sign-off), live Student Messages inbox, and Assessor Credential & Currency Matrix (Outcome Standards 3.2 & 3.3).
+- **Partner RTO Compliance Hub (`RtoAdminView.tsx`):** Tabbed compliance portal covering the searchable Student Register (USI verification, Audit Bundle JSON export, AQF register record preview without NRT logo, Outcome Standard 1.5 validation sample export, SMS/STARS sync drawer), full-width `ICTCYS407` TAS Mapping Matrix with CSV export, Governance & Requests queue (RPL/CT approval, Reasonable Adjustments, Complaints & Appeals 10-day SLA register, Section 17 TPA monitoring), and chronological Audit Log with JSON export.
 
 ## Local Development & Verification
 
@@ -21,3 +22,11 @@ npm run typecheck
 npm run build
 npm run test:e2e
 ```
+
+## Custom Domain Deployment (`preview.leansecurity.com.au`)
+
+`vite.config.ts` uses relative asset paths (`base: './'`) and `public/robots.txt` blocks search indexing alongside `<meta name="robots" content="noindex, nofollow" />`. The same production build works on both `https://vincentrasskazov.github.io/leaned/` and a custom subdomain.
+
+To switch GitHub Pages to `preview.leansecurity.com.au` once DNS is ready:
+1. Create a `CNAME` DNS record for `preview.leansecurity.com.au` pointing to `vincentrasskazov.github.io`.
+2. Add `public/CNAME` containing `preview.leansecurity.com.au` and push to `main` (or configure the Custom Domain in repository Settings -> Pages and enable Enforce HTTPS).

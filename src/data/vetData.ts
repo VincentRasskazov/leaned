@@ -1,4 +1,9 @@
-import type { MappingMatrixRow, UnitElement, VetUnit } from '../types';
+import type {
+  AssessorMatrixEntry,
+  MappingMatrixRow,
+  UnitElement,
+  VetUnit,
+} from '../types';
 
 export const PARTNER_RTO_LABEL = '[Partner RTO Name] (RTO #XXXXX)';
 
@@ -21,9 +26,72 @@ export const SKILL_SET_INFO = {
   code: 'ICTSS00149',
   title: 'Cyber Security for Intermediate Roles',
   unitCount: 5,
+  unitCodes: ['ICTCYS407', 'ICTCYS610', 'ICTCYS613', 'ICTSAS524', 'ICTSAS526'],
   priceAud: 995,
   durationLabel: '16 weeks part-time',
 };
+
+export const ASSESSOR_MATRIX_DATA: AssessorMatrixEntry[] = [
+  {
+    id: 'asr-david',
+    name: 'David Kowalski',
+    credential: 'TAE40122 Certificate IV in Training and Assessment',
+    role: 'Lead Cyber Trainer & Assessor (Lean Security)',
+    unitsMapped: [
+      'ICTCYS407',
+      'ICTCYS610',
+      'ICTCYS613',
+      'ICTSAS524',
+      'ICTSAS526',
+      'BSBXCS402',
+    ],
+    industryCurrencyLog:
+      'Active principal penetration tester & SOC advisory lead (Lean Security Sydney); 18 commercial web/network assessments completed in 2026.',
+    pdRecord:
+      'ASQA Standards 2025 Outcome Standard 1.4/1.5 moderation workshop (Oct 2026); ACSC ISM log-telemetry review (Nov 2026).',
+    lastVerified: '2026-11-18',
+  },
+  {
+    id: 'asr-rachel',
+    name: "Rachel O'Brien",
+    credential: 'TAE40122 Certificate IV in Training and Assessment',
+    role: 'Senior Cyber Assessor & Moderation Lead',
+    unitsMapped: [
+      'ICTCYS407',
+      'ICTCYS610',
+      'ICTSAS524',
+      'ICTICT517',
+      'ICTICT532',
+      'ICTSAS527',
+    ],
+    industryCurrencyLog:
+      'Incident response & SIEM engineering consultant (Sydney financial & logistics clients); led 6 IR engagements in 2026.',
+    pdRecord:
+      'Annual VET validation & reasonable adjustment seminar (Sep 2026); Suricata & Wazuh detection engineering update (Nov 2026).',
+    lastVerified: '2026-11-24',
+  },
+];
+
+export const STUDENT_ANNOUNCEMENTS = [
+  {
+    id: 'ann-1',
+    date: '30 Dec 2026',
+    title: 'Assessor marking turnaround',
+    body: 'Submitted ICTCYS407 portfolios (AT1–AT4) are reviewed by a qualified TAE40122 assessor within 3 to 5 business days. Feedback and attempt outcomes publish directly in Results & Feedback.',
+  },
+  {
+    id: 'ann-2',
+    date: '22 Dec 2026',
+    title: 'Live assessor verification calls',
+    body: 'Ten-minute oral verification slots run Tuesday to Friday (AEDT). You can either upload a 2–3 minute walkthrough recording or book a live slot inside AT4.',
+  },
+  {
+    id: 'ann-3',
+    date: '15 Dec 2026',
+    title: 'Dataset export & retention reminder',
+    body: 'Export your scoped AT2 SIEM dataset (CSV or JSON) before final submission so your evidence pack meets Element 1.4 dataset-creation requirements.',
+  },
+];
 
 export const VERIFIED_VET_UNITS: VetUnit[] = [
   {

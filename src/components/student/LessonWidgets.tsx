@@ -68,8 +68,8 @@ export const FieldClassifierWidget: React.FC = () => {
       data-testid="widget-field-classifier"
       className="rounded-lg border border-[#263348] bg-[#1A2332] p-5"
     >
-      <div className="font-mono text-xs font-semibold text-[#9FEF00]">
-        INTERACTIVE DRILL · COLLECTOR FIELD SCRUBBING
+      <div className="text-xs font-semibold text-[#F1F5F9]">
+        Interactive drill · Collector field scrubbing
       </div>
       <p className="mt-1 text-xs text-[#A4B1CD]">
         Classify how Fluent Bit / Vector should handle each incoming field
@@ -191,8 +191,8 @@ export const LogParserWidget: React.FC = () => {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="font-mono text-xs font-semibold text-[#9FEF00]">
-            INTERACTIVE PARSER · ECS SCHEMA &amp; UTC NORMALISATION
+          <div className="text-xs font-semibold text-[#F1F5F9]">
+            Interactive parser · ECS schema &amp; UTC normalisation
           </div>
           <p className="mt-0.5 text-xs text-[#A4B1CD]">
             Inspect all three raw Portside sensor formats and compare against
@@ -312,8 +312,8 @@ export const QueryLabWidget: React.FC = () => {
       className="overflow-hidden rounded-lg border border-[#263348] bg-[#0D131F]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2A3B] bg-[#141D2B] px-4 py-3">
-        <span className="font-mono text-xs font-semibold text-[#9FEF00]">
-          QUERY LAB · BASELINE ANOMALY PIVOTS
+        <span className="text-xs font-semibold text-[#F1F5F9]">
+          Query lab · Baseline anomaly pivots
         </span>
         <div className="flex flex-wrap gap-1.5">
           {(
@@ -356,7 +356,7 @@ export const QueryLabWidget: React.FC = () => {
             {filtered.map((r, i) => (
               <tr key={i}>
                 <td className="px-4 py-2 text-[#6E7F9B]">{r.ts}</td>
-                <td className="px-4 py-2 text-[#38BDF8]">{r.device}</td>
+                <td className="px-4 py-2 text-[#CAD2E2]">{r.device}</td>
                 <td className="px-4 py-2">{r.src}</td>
                 <td className="px-4 py-2">{r.uri}</td>
                 <td className="px-4 py-2">{r.status}</td>
@@ -389,8 +389,8 @@ export const RiskCalculatorWidget: React.FC = () => {
       data-testid="widget-risk-calculator"
       className="rounded-lg border border-[#263348] bg-[#1A2332] p-5"
     >
-      <div className="font-mono text-xs font-semibold text-[#9FEF00]">
-        INTERACTIVE SCORER · 5×5 LIKELIHOOD × BUSINESS IMPACT
+      <div className="text-xs font-semibold text-[#F1F5F9]">
+        Interactive scorer · 5×5 likelihood &amp; business impact
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <div>

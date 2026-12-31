@@ -1,4 +1,11 @@
-import { ICTCYS407_MAPPING_MATRIX, PARTNER_RTO_LABEL } from '../data/vetData';
+import {
+  ICTCYS407_MAPPING_MATRIX,
+  PARTNER_RTO_LABEL,
+  QUALIFICATION_INFO,
+  SECTION_17_DISCLOSURE,
+  SKILL_SET_INFO,
+  VERIFIED_VET_UNITS,
+} from '../data/vetData';
 import type {
   AuditTrailEntry,
   EventTagStatus,
@@ -194,7 +201,7 @@ export function downloadStudentAuditBundle(
           at3ThreatIntelligenceReport: submission.triageReport,
           at4IdentityAndOralVerification: submission.verification,
           telemetry: submission.telemetry,
-          preScreenReviewAssist: assistAnalysis,
+          rubricCheckDraft: assistAnalysis,
           humanAssessorRecord: {
             status: submission.status,
             humanJudgments: submission.humanJudgments,
@@ -270,6 +277,93 @@ export function downloadAsqaValidationSample(
   triggerDownload(
     'asqa-outcome-1-5-validation-sample.json',
     JSON.stringify(validationReport, null, 2),
+    'application/json',
+  );
+}
+
+export function downloadTrainingPlanHtml(student: StudentRosterRecord) {
+  const unitRows = VERIFIED_VET_UNITS.map(
+    (u) => `<tr>
+      <td style="padding:8px;border-bottom:1px solid #e2e8f0;font-family:monospace;">${u.code}</td>
+      <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${u.title}</td>
+      <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${u.category}</td>
+      <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${u.code === 'ICTCYS407' ? student.assessmentStatus : 'Scheduled'}</td>
+    </tr>`,
+  ).join('\n');
+
+  const html = `<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <title>Training Plan — ${student.name} (${student.courseCode})</title>
+</head>
+<body style="font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.5;">
+  <h1 style="margin-bottom:4px;">Individual Training Plan</h1>
+  <p style="margin-top:0;color:#475569;">Issued under Third-Party Arrangement with ${PARTNER_RTO_LABEL}</p>
+  <hr style="border:none;border-top:1px solid #cbd5e1;margin:20px 0;" />
+  <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">
+    <tr><td style="padding:6px 0;color:#475569;width:220px;">Student name</td><td><strong>${student.name}</strong></td></tr>
+    <tr><td style="padding:6px 0;color:#475569;">USI status</td><td>${student.usi} (Verified)</td></tr>
+    <tr><td style="padding:6px 0;color:#475569;">Qualification</td><td>${QUALIFICATION_INFO.code} — ${QUALIFICATION_INFO.title}</td></tr>
+    <tr><td style="padding:6px 0;color:#475569;">Stackable pathway</td><td>${SKILL_SET_INFO.code} — ${SKILL_SET_INFO.title} (${SKILL_SET_INFO.unitCount} units)</td></tr>
+    <tr><td style="padding:6px 0;color:#475569;">Pre-enrolment LLND &amp; digital readiness</td><td>Completed — ACSF Level 3+</td></tr>
+    <tr><td style="padding:6px 0;color:#475569;">Enrolment date</td><td>${student.enrolledAt}</td></tr>
+    <tr><td style="padding:6px 0;color:#475569;">Delivery mode</td><td>Self-paced online with practical SIEM lab &amp; qualified human assessment</td></tr>
+  </table>
+  <h2 style="font-size:16px;">Unit Schedule (Core &amp; Group G Cyber Security Units)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left;">
+    <thead>
+      <tr style="border-bottom:2px solid #cbd5e1;">
+        <th style="padding:8px;">Unit Code</th>
+        <th style="padding:8px;">Title</th>
+        <th style="padding:8px;">Group</th>
+        <th style="padding:8px;">Status</th>
+      </tr>
+    </thead>
+    <tbody>${unitRows}</tbody>
+  </table>
+  <p style="margin-top:16px;font-size:12px;color:#475569;">Plus 9 additional ICT/Cyber elective units aligned to Partner RTO scope.</p>
+  <p style="margin-top:24px;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:12px;">${SECTION_17_DISCLOSURE}</p>
+</body>
+</html>`;
+
+  const slug = student.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  triggerDownload(
+    `training-plan-${slug}-${student.courseCode.toLowerCase()}.html`,
+    html,
+    'text/html;charset=utf-8',
+  );
+}
+
+export function exportMappingMatrixCsv() {
+  const header = ['category', 'code', 'requirement', 'curriculum_coverage', 'assessment_mapping'].join(',');
+  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const rows = ICTCYS407_MAPPING_MATRIX.map((r) =>
+    [r.category, r.code, r.requirement, r.curriculumCoverage, r.assessmentMapping]
+      .map(esc)
+      .join(','),
+  );
+  triggerDownload(
+    'ictcys407-tas-mapping-matrix.csv',
+    [header, ...rows].join('\n'),
+    'text/csv;charset=utf-8',
+  );
+}
+
+export function exportAuditLogJson(auditTrail: AuditTrailEntry[]) {
+  triggerDownload(
+    'rto-compliance-audit-log.json',
+    JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        partnerRto: PARTNER_RTO_LABEL,
+        hostingRegion: 'ap-southeast-2 (Sydney)',
+        totalEntries: auditTrail.length,
+        entries: auditTrail,
+      },
+      null,
+      2,
+    ),
     'application/json',
   );
 }

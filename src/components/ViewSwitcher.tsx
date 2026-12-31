@@ -88,7 +88,7 @@ export const ViewSwitcher: React.FC<ViewSwitcherProps> = ({
           onClick={prefillFullPortfolioDemo}
           className="whitespace-nowrap rounded px-2 py-1 text-xs text-[#A4B1CD] transition-colors hover:bg-[#1E2A3B] hover:text-white"
         >
-          Pre-fill Demo
+          Pre-fill Portfolio
         </button>
 
         <span className="mx-1 h-4 w-px bg-[#263348]" aria-hidden="true" />
